@@ -329,3 +329,8 @@ Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ### 0.0.1
 * (foxriver76) initial release
+## 2.0.0 (2026-11-17)
+* (Schimi1983) **Breaking change:** complete rework of the adapter. All states have new names (e.g. `zoneMain.powerZone` → `main.power`), the old object tree is deleted on the first start. Scripts, VIS and aliases must be adjusted, see "Upgrade from 1.x" in the README
+* (Schimi1983) stable connection with automatic reconnect, new configuration page, input names from the receiver, states only for functions the receiver supports
+* (Schimi1983) requires Node.js 22.19 or newer, js-controller 7.2.5 or newer and admin 8.3.5 or newer
+* (Schimi1983) adapter is now maintained by iobroker-community-adapters

@@ -127,7 +127,7 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.0.5 (2026-12-03)
 * (Schimi1983) configuration page: plain IP field, found receivers are shown below it; fixes the page freezing and not being saveable together with other changes
 
 ### 2.0.4 (2026-11-24)
@@ -145,12 +145,6 @@ This adapter would not have been possible without the great work of @foxriver76 
 * (Schimi1983) value lists are updated with extendObject instead of setObject, old workflow file removed (#451)
 * (Schimi1983) Marantz Cinema: option lines (`OPINF…`) are no longer logged as unhandled
 * (Schimi1983) audio signal code 12 is shown as "No signal" (Marantz Cinema sends it in standby)
-
-### 2.0.0 (2026-11-17)
-* (Schimi1983) **Breaking change:** complete rework of the adapter. All states have new names (e.g. `zoneMain.powerZone` → `main.power`), the old object tree is deleted on the first start. Scripts, VIS and aliases must be adjusted, see "Upgrade from 1.x" in the README
-* (Schimi1983) stable connection with automatic reconnect, new configuration page, input names from the receiver, states only for functions the receiver supports
-* (Schimi1983) requires Node.js 22.19 or newer, js-controller 7.2.5 or newer and admin 8.3.5 or newer
-* (Schimi1983) adapter is now maintained by iobroker-community-adapters
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

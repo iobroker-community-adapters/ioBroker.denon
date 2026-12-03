@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "denon",
-    "version": "2.0.4",
+    "version": "2.0.5",
     "news": {
+      "2.0.5": {
+        "en": "configuration page: plain IP field, found receivers are shown below it; fixes the page freezing and not being saveable together with other changes",
+        "de": "Konfigurationsseite: reines IP-Feld, darunter die gefundenen Empfänger; behebt das Einfrieren der Seite und andere Änderungen",
+        "ru": "страница конфигурации: обычное поле IP, под ним отображаются найденные получатели; исправляет зависание страницы и ее невозможность сохранения вместе с другими изменениями",
+        "pt": "página de configuração: campo IP simples, com receptores encontrados abaixo; corrige o congelamento da página e a impossibilidade de salvar",
+        "nl": "configuratiepagina: gewoon IP-veld, daaronder staan gevonden ontvangers; corrigeert dat de pagina vastloopt en niet kan worden opgeslagen, samen met andere wijzigingen",
+        "fr": "page de configuration : champ IP clair, les récepteurs trouvés sont affichés en dessous ; la page se fige et ne peut pas être enregistrée avec d'autres modifications",
+        "it": "pagina di configurazione: campo IP semplice, ricevitori trovati sotto; risolve il blocco della pagina e non è salvabile insieme ad altre modifiche",
+        "es": "página de configuración: campo IP plano, los receptores encontrados se muestran debajo; corrige que la página se bloquea y no se puede guardar junto con otros cambios",
+        "pl": "strona konfiguracji: zwykłe pole IP, znalezione odbiorniki są pokazane pod nim; naprawia zamrażanie strony i brak możliwości zapisywania wraz z innymi zmianami",
+        "uk": "сторінка конфігурації: просте поле IP, знайдені приймачі відображаються під ним; виправляє заморожування сторінки та неможливість збереження разом з іншими змінами",
+        "zh-cn": "配置页面：纯 IP 字段，找到的接收器显示在其下方；修复了页面冻结和无法与其他更改一起保存的问题"
+      },
       "2.0.4": {
         "en": "new settings for the Bluetooth transmitter (headphones, newer models): on/off, output and level (main.audio.bluetoothTransmitter, bluetoothOutput, bluetoothLevel)",
         "de": "neue Einstellungen für den Bluetooth-Sender (Kopfhörer, neuere Modelle): ein/aus, Ausgabe und Pegel (main.audio.bluetoothTransmitter, bluetoothOutput, bluetoothLevel)",
@@ -69,19 +82,6 @@
         "zh-cn": "重大变更：适配器已全面重写。所有状态都有新名称（例如 zoneMain.powerZone → main.power），旧的对象树会在首次启动时删除。必须调整脚本、VIS 和别名，请参阅 README 中的 \"Upgrade from 1.x\"\n稳定连接并自动重连，新的配置页面，输入名称来自接收机，仅为接收机支持的功能创建状态\n需要 Node.js 22.19 或更高版本、js-controller 7.2.5 或更高版本以及 admin 8.3.5 或更高版本\n适配器现由 iobroker-community-adapters 维护"
       },
       "1.15.12": {
-        "en": "updated dependencies\nadded tier and license information\nfixed invalid object `denon.0`",
-        "de": "aktualisierte abhängigkeiten\nzusätzliche tier- und lizenzinformationen\nungültiges objekt `denon.0`",
-        "ru": "обновленные зависимости\nдобавленный уровень и лицензионная информация\nнедействительными",
-        "pt": "dependências atualizadas\nadicionada informação de nível e licença\nobjeto inválido fixo `denon.0`",
-        "nl": "bijgewerkte afhankelijkheden\ntoegevoegde niveau- en licentieinformatie\nvast ongeldig object ",
-        "fr": "dépendances actualisées\nles informations de niveau et de licence ajoutées\nobjet non valide corrigé `denon.0`",
-        "it": "dipendenze aggiornate\ninformazioni aggiuntive di livello e licenza\noggetto non valido fisso `denon.0`",
-        "es": "dependencias actualizadas\ninformación de nivel añadido y licencia\nobjeto no válido fijo `denon.0`",
-        "pl": "zaktualizowane zależności\ndodane informacje dotyczące poziomu dokładności i licencji\nustawiony niepoprawny obiekt 'denon.0'",
-        "uk": "оновлені залежності\nдодано ярус та ліцензія\n`denon.0`",
-        "zh-cn": "更新的依赖关系\n增加了分层和许可证信息\n固定无效对象`denon.0'"
-      },
-      "1.15.11": {
         "en": "updated dependencies\nadded tier and license information\nfixed invalid object `denon.0`",
         "de": "aktualisierte abhängigkeiten\nzusätzliche tier- und lizenzinformationen\nungültiges objekt `denon.0`",
         "ru": "обновленные зависимости\nдобавленный уровень и лицензионная информация\nнедействительными",
