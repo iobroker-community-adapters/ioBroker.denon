@@ -47,6 +47,27 @@ const EXPERT_COMMAND = 'expert.command';
 const EXPERT_PATTERN = 'expert.readingPattern';
 const EXPERT_RESULT = 'expert.readingResult';
 
+/** Texts for the discovery result on the configuration page */
+const DISCOVERY_TEXT: Record<string, { found: string; none: string }> = {
+    en: { found: 'Found in your network:', none: 'No receiver found automatically. Please enter the IP address.' },
+    de: { found: 'Im Netzwerk gefunden:', none: 'Kein Receiver automatisch gefunden. Bitte die IP-Adresse eintragen.' },
+    ru: { found: 'Найдено в сети:', none: 'Ресивер не найден автоматически. Введите IP-адрес.' },
+    pt: { found: 'Encontrado na rede:', none: 'Nenhum recetor encontrado automaticamente. Introduza o endereço IP.' },
+    nl: { found: 'Gevonden in het netwerk:', none: 'Geen receiver automatisch gevonden. Voer het IP-adres in.' },
+    fr: {
+        found: 'Trouvé sur le réseau :',
+        none: "Aucun récepteur trouvé automatiquement. Veuillez saisir l'adresse IP.",
+    },
+    it: { found: 'Trovato nella rete:', none: "Nessun ricevitore trovato automaticamente. Inserire l'indirizzo IP." },
+    es: {
+        found: 'Encontrado en la red:',
+        none: 'No se ha encontrado ningún receptor automáticamente. Introduzca la dirección IP.',
+    },
+    pl: { found: 'Znaleziono w sieci:', none: 'Nie znaleziono automatycznie amplitunera. Wprowadź adres IP.' },
+    uk: { found: 'Знайдено в мережі:', none: 'Ресивер не знайдено автоматично. Введіть IP-адресу.' },
+    'zh-cn': { found: '在网络中找到：', none: '未自动找到接收机，请输入 IP 地址。' },
+};
+
 class Denon extends utils.Adapter {
     /**
      * Queries of multi zone amplifiers (DENON POA-3012CI, receiver type "US"). AV receivers do not answer them,
@@ -499,19 +520,39 @@ class Denon extends utils.Adapter {
             (err, result) => {
                 const devices = (result ?? [])
                     .filter(dev => /^(denon|marantz)$/i.test(dev.manufacturer ?? ''))
-                    .map(dev => ({ label: `${dev.ip} - ${dev.name}`, value: dev.ip }));
+                    .map(dev => `${dev.ip} (${dev.name})`);
                 if (err) {
                     this.log.warn(`[DISCOVERY] Search failed: ${String(err)}`);
                 }
                 this.log.info(`[DISCOVERY] Found ${devices.length} device(s)`);
-                // jsonConfig selectSendTo expects an array of { label, value }
-                this.sendTo(obj.from, obj.command, devices, obj.callback);
+                void this.discoveryText(devices).then(text => this.sendTo(obj.from, obj.command, text, obj.callback));
             },
             {
                 setTimeout: (cb, ms) => this.setTimeout(cb, ms),
                 clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
             },
         );
+    }
+
+    /**
+     * Builds the text shown below the IP field (jsonConfig textSendTo) in the system language.
+     *
+     * The search result is shown as plain text instead of autocomplete suggestions: the
+     * autocompleteSendTo field froze the admin page when nothing was found and could not
+     * be saved together with other changes (forum test, admin 8.3.x).
+     *
+     * @param devices found receivers as "ip (name)"
+     */
+    private async discoveryText(devices: string[]): Promise<string> {
+        let lang = 'en';
+        try {
+            const sys = await this.getForeignObjectAsync('system.config');
+            lang = (sys?.common as { language?: string } | undefined)?.language ?? 'en';
+        } catch {
+            // keep English
+        }
+        const t = DISCOVERY_TEXT[lang] ?? DISCOVERY_TEXT.en;
+        return devices.length ? `${t.found} ${devices.join(', ')}` : t.none;
     }
 
     /**

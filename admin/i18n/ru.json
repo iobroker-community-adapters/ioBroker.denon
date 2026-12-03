@@ -2,7 +2,7 @@
     "Connection": "Подключение",
     "Enter the address of your receiver. Everything else works without further settings.": "Введите адрес ресивера. Всё остальное работает без дополнительных настроек.",
     "IP address of the receiver": "IP-адрес ресивера",
-    "e.g. 192.168.1.50. Receivers found in your network are suggested (only while the instance is running).": "например 192.168.1.50. Найденные в сети ресиверы предлагаются автоматически (только при работающем экземпляре).",
+    "e.g. 192.168.1.50": "например, 192.168.1.50",
     "Before you start: in the receiver menu set Network → Network Control to “Always On”. The receiver accepts only one control connection at a time, so close other apps that control it (e.g. Home Assistant).": "Перед началом: в меню ресивера установите Сеть → Сетевое управление на «Всегда вкл.». Ресивер допускает только одно управляющее соединение, поэтому закройте другие приложения, которые им управляют (например, Home Assistant).",
     "Advanced settings": "Расширенные настройки",
     "Normally there is no need to change these settings.": "Обычно эти настройки менять не нужно.",

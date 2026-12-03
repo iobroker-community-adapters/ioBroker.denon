@@ -61,7 +61,7 @@ Usually only the IP address has to be entered.
 
 | Setting | Meaning |
 |---|---|
-| IP address of the receiver | e.g. `192.168.1.50` (IPv6 and hostnames work too). While the instance is running, receivers found in the network are suggested. The search only finds devices in the same network as ioBroker, otherwise enter the address manually. |
+| IP address of the receiver | e.g. `192.168.1.50` (IPv6 and hostnames work too). While the instance is running, receivers found in the network are shown below the field. The search only finds devices in the same network as ioBroker, otherwise enter the address manually. |
 | Update interval (ms) | How often values the receiver does not report by itself are read (e.g. sleep timer). Default 7000 = every 7 seconds |
 | Pause between commands (ms) | Only increase it if the receiver misses commands. Default 100, minimum 50 |
 | Port | Always 23. Only change it for a serial-to-network converter |
@@ -127,6 +127,9 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (Schimi1983) configuration page: plain IP field, found receivers are shown below it; fixes the page freezing and not being saveable together with other changes
+
 ### 2.0.4 (2026-11-24)
 * (Schimi1983) new states for the Bluetooth transmitter (headphones): `main.audio.bluetoothTransmitter`, `bluetoothOutput`, `bluetoothLevel`
 

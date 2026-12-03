@@ -16,7 +16,7 @@ Logos oder Marken und werden von diesen nicht unterstützt.
 
 1. Am Receiver im Menü „Netzwerk“ → „Netzwerk-Strg.“ auf **„Immer ein“** stellen (Details [unten](#netzwerkeinstellungen-am-av-receiver)).
 2. In ioBroker im Reiter „Adapter“ nach **denon** suchen und auf „+“ klicken.
-3. In der Instanz die IP-Adresse des Receivers eintragen (oder aus der Liste der gefundenen Geräte wählen) und speichern.
+3. In der Instanz die IP-Adresse des Receivers eintragen (gefundene Receiver werden darunter angezeigt) und speichern.
 4. Nach wenigen Sekunden ist `info.connection` grün und unter `denon.0` erscheinen die Datenpunkte deines Receivers.
 
 Mehr ist nicht nötig. Welche Datenpunkte angelegt werden, hängt vom Modell ab: Der Adapter legt nur an, was dein Receiver auch kann.
@@ -46,7 +46,7 @@ Normalerweise muss nur die IP-Adresse eingetragen werden.
 
 | Einstellung | Bedeutung |
 |---|---|
-| IP-Adresse des Receivers | z. B. `192.168.1.50` (IPv6 und Hostname gehen auch). Solange die Instanz läuft, werden gefundene Receiver vorgeschlagen. Die Suche findet nur Geräte im selben Netz wie ioBroker, sonst die Adresse von Hand eintragen. |
+| IP-Adresse des Receivers | z. B. `192.168.1.50` (IPv6 und Hostname gehen auch). Solange die Instanz läuft, werden gefundene Receiver unter dem Feld angezeigt. Die Suche findet nur Geräte im selben Netz wie ioBroker, sonst die Adresse von Hand eintragen. |
 | Aktualisierungsintervall (ms) | Wie oft Werte gelesen werden, die der Receiver nicht selbst meldet (z. B. Sleep-Timer). Standard 7000 = alle 7 Sekunden |
 | Pause zwischen Befehlen (ms) | Nur erhöhen, wenn der Receiver Befehle verpasst. Standard 100, mindestens 50 |
 | Port | Immer 23. Nur für einen Seriell-Netzwerk-Wandler ändern |
