@@ -5,12 +5,12 @@
     "news": {
       "2.0.5": {
         "en": "configuration page: plain IP field, found receivers are shown below it; fixes the page freezing and not being saveable together with other changes",
-        "de": "Konfigurationsseite: reines IP-Feld, darunter die gefundenen Empfänger; behebt das Einfrieren der Seite und andere Änderungen",
+        "de": "Konfigurationsseite: einfaches IP-Feld, gefundene Receiver werden darunter angezeigt; behebt, dass die Seite einfror und zusammen mit anderen Änderungen nicht gespeichert werden konnte",
         "ru": "страница конфигурации: обычное поле IP, под ним отображаются найденные получатели; исправляет зависание страницы и ее невозможность сохранения вместе с другими изменениями",
-        "pt": "página de configuração: campo IP simples, com receptores encontrados abaixo; corrige o congelamento da página e a impossibilidade de salvar",
+        "pt": "página de configuração: campo IP simples, os recetores encontrados são mostrados abaixo; corrige o congelamento da página e a impossibilidade de guardar juntamente com outras alterações",
         "nl": "configuratiepagina: gewoon IP-veld, daaronder staan gevonden ontvangers; corrigeert dat de pagina vastloopt en niet kan worden opgeslagen, samen met andere wijzigingen",
-        "fr": "page de configuration : champ IP clair, les récepteurs trouvés sont affichés en dessous ; la page se fige et ne peut pas être enregistrée avec d'autres modifications",
-        "it": "pagina di configurazione: campo IP semplice, ricevitori trovati sotto; risolve il blocco della pagina e non è salvabile insieme ad altre modifiche",
+        "fr": "page de configuration : champ IP simple, les récepteurs trouvés sont affichés en dessous ; corrige le blocage de la page et l'impossibilité d'enregistrer avec d'autres modifications",
+        "it": "pagina di configurazione: campo IP semplice, i ricevitori trovati sono mostrati sotto; risolve il blocco della pagina e l'impossibilità di salvarla insieme ad altre modifiche",
         "es": "página de configuración: campo IP plano, los receptores encontrados se muestran debajo; corrige que la página se bloquea y no se puede guardar junto con otros cambios",
         "pl": "strona konfiguracji: zwykłe pole IP, znalezione odbiorniki są pokazane pod nim; naprawia zamrażanie strony i brak możliwości zapisywania wraz z innymi zmianami",
         "uk": "сторінка конфігурації: просте поле IP, знайдені приймачі відображаються під ним; виправляє заморожування сторінки та неможливість збереження разом з іншими змінами",
