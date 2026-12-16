@@ -8,7 +8,7 @@
  * States are created when the AVR answers for the first time, so every model only gets the states it supports.
  * Entries without an answer of their own (buttons, volume in dB) are created together with the entry named in `with`.
  *
- * @KI_HINWEIS: Roles only from https://github.com/ioBroker/ioBroker.docs/blob/master/docs/en/dev/stateroles.md
+ * Roles only from https://github.com/ioBroker/ioBroker.docs/blob/master/docs/en/dev/stateroles.md
  * Prefixes include the separator of the protocol ("PSBAS " vs. "STBY"). Value lists are keyed by the protocol value.
  */
 import {
@@ -107,7 +107,7 @@ export const DEFAULT_INPUTS: Readonly<Record<string, string>> = {
     'SAT/CBL': 'CBL/SAT',
     MPLAY: 'Media Player',
     GAME: 'Game',
-    // @KI_HINWEIS: GAME1/GAME2/8K exist on models from 2020 (CY2026 protocol), the X2200W uses GAME
+    // GAME1/GAME2/8K exist on models from 2020 (CY2026 protocol), the X2200W uses GAME
     GAME1: 'Game 1',
     GAME2: 'Game 2',
     '8K': '8K',
@@ -306,7 +306,7 @@ function zoneDatapoints(zone: number): Datapoint[] {
             main ? DEFAULT_INPUTS : { ...DEFAULT_INPUTS, ...ZONE_SOURCE_INPUT },
             {
                 role: 'media.input',
-                // @KI_HINWEIS: Zone lines share the prefix "Z2" with power and volume, inputs never contain spaces
+                // Zone lines share the prefix "Z2" with power and volume, inputs never contain spaces
                 pattern: /^[A-Z0-9/.]+$/,
             },
         ),
@@ -448,7 +448,7 @@ export const DATAPOINTS: readonly Datapoint[] = [
         DAR: 'Dark',
         OFF: 'Off',
     }),
-    // @KI_HINWEIS: Bluetooth transmitter (headphones), Denon CY2026 and Marantz Cinema protocols. "BTTX ?" answers
+    // Bluetooth transmitter (headphones), Denon CY2026 and Marantz Cinema protocols. "BTTX ?" answers
     // with two lines (ON/OFF and SP/BT), both share the prefix and are told apart by the value.
     onoff('main.audio.bluetoothTransmitter', 'BTTX ', 'Bluetooth transmitter (headphones)'),
     enumeration('main.audio.bluetoothOutput', 'BTTX ', 'Bluetooth output', {
@@ -478,7 +478,7 @@ export const DATAPOINTS: readonly Datapoint[] = [
     button('remote.back', 'MNRTN', 'Back', 'remote.menu'),
     button('remote.option', 'MNOPT', 'Option', 'remote.menu'),
     button('remote.info', 'MNINF', 'Info', 'remote.menu'),
-    // @KI_HINWEIS: NS9x play controls only exist on models with network audio but without HEOS. They are created
+    // NS9x play controls only exist on models with network audio but without HEOS. They are created
     // together with the display lines (NSE answer), which HEOS models do not send.
     button('remote.play', 'NS9A', 'Play', 'display.line0', 'button.play'),
     button('remote.pause', 'NS9B', 'Pause', 'display.line0', 'button.pause'),
@@ -555,20 +555,20 @@ export const DATAPOINTS: readonly Datapoint[] = [
     button('main.audio.subwoofer2LevelDown', 'PSSWL2 DOWN', 'Subwoofer 2 level down', 'main.audio.subwoofer2Level'),
     onoff('main.audio.dialogLevelAdjust', 'PSDIL ', 'Dialog level adjustment', 'switch', { pattern: ON_OFF }),
     db('main.audio.dialogLevel', 'PSDIL ', 'Dialog level', -12, 12),
-    // @KI_HINWEIS: Dialog Enhancer (issue #368, e.g. AVR-X1700H), CY2026 protocol "PSDEH OFF/LOW/MED/HIGH"
+    // Dialog Enhancer (issue #368, e.g. AVR-X1700H), CY2026 protocol "PSDEH OFF/LOW/MED/HIGH"
     enumeration('main.audio.dialogEnhancer', 'PSDEH ', 'Dialog enhancer', {
         OFF: 'Off',
         LOW: 'Low',
         MED: 'Medium',
         HIGH: 'High',
     }),
-    // @KI_HINWEIS: Speaker A/B (issue #327), protocol "PSFRONT SPA/SPB/A+B". Only answered when "Front B" is assigned in the amp assign setup.
+    // Speaker A/B (issue #327), protocol "PSFRONT SPA/SPB/A+B". Only answered when "Front B" is assigned in the amp assign setup.
     enumeration('main.audio.frontSpeaker', 'PSFRONT ', 'Front speakers A/B', {
         SPA: 'Speaker A',
         SPB: 'Speaker B',
         'A+B': 'Speaker A + B',
     }),
-    // @KI_HINWEIS: The following settings come from the Marantz Cinema protocols (FY23/CY2022 and CY2026) and
+    // The following settings come from the Marantz Cinema protocols (FY23/CY2022 and CY2026) and
     // partly from the Denon CY2026 protocol. Like all settings they are only created when the AVR answers.
     enumeration('main.audio.mdax', 'PSMDAX ', 'M-DAX (compressed audio enhancer)', {
         OFF: 'Off',
@@ -577,7 +577,7 @@ export const DATAPOINTS: readonly Datapoint[] = [
         HI: 'High',
     }),
     int('main.audio.bassSync', 'PSBSC ', 'Bass sync', { min: 0, max: 16, unit: 'dB' }, { pattern: /^\d{2}$/ }),
-    // @KI_HINWEIS: Marantz Cinema (FY23/CY2022 protocol): auto lip sync "OPALSSET ON/OFF", query "OPALS ?".
+    // Marantz Cinema (FY23/CY2022 protocol): auto lip sync "OPALSSET ON/OFF", query "OPALS ?".
     // The also sent lines OPALSDSP/OPALSVAL are not documented and ignored.
     onoff('main.audio.autoLipSync', 'OPALSSET ', 'Auto lip sync'),
     enumeration('main.audio.dacFilter', 'PSDACFIL ', 'DAC filter', { MODE1: 'Mode 1', MODE2: 'Mode 2' }),
@@ -697,7 +697,7 @@ export const DATAPOINTS: readonly Datapoint[] = [
         { AUTO: 'Auto', MANUAL: 'Manual' },
         { pattern: /^(AUTO|MANUAL)$/ },
     ),
-    // @KI_HINWEIS: "TPANOFF" = no preset selected (seen on Marantz Cinema 60), shown as 0
+    // "TPANOFF" = no preset selected (seen on Marantz Cinema 60), shown as 0
     int('tuner.preset', 'TPAN', 'Tuner preset', { min: 0, max: 56 }, { pattern: /^(\d{2}|OFF)$/, off: 'OFF' }),
     button('tuner.presetUp', 'TPANUP', 'Next preset', 'tuner.preset'),
     button('tuner.presetDown', 'TPANDOWN', 'Previous preset', 'tuner.preset'),
@@ -861,7 +861,11 @@ export function formatCommand(
             return { commands: [`${dp.prefix}${on ? (dp.on ?? 'ON') : (dp.off ?? 'OFF')}`] };
         }
         case 'enum': {
-            const key = resolveStateKey(states ?? dp.common.states, val);
+            // The value list of inputs only holds the inputs the AVR reports as used. Some models do not report
+            // all of them (e.g. Bluetooth on the AVR-X4300H), so codes known to the adapter are accepted as well.
+            const key =
+                resolveStateKey(states ?? dp.common.states, val) ??
+                (states ? resolveStateKey(dp.common.states, val) : undefined);
             return key
                 ? { commands: [`${dp.prefix}${key}`] }
                 : { error: `"${String(val)}" is not a valid value for ${dp.id}` };
@@ -986,7 +990,7 @@ export const CHANNELS: Readonly<Record<string, string>> = {
 /**
  * Query commands sent at start. Settings queries are sent again when the main zone is switched on.
  *
- * @KI_HINWEIS: Zone queries (Z2/Z3) are filtered by the zone count, QUICK/SMART by the brand.
+ * Zone queries (Z2/Z3) are filtered by the zone count, QUICK/SMART by the brand.
  */
 export const CORE_QUERIES: readonly string[] = [
     'PW?',
@@ -1092,7 +1096,7 @@ export const NAME_QUERIES: readonly string[] = ['SSFUN ?', 'SSSOD ?', 'SSQSNZMA 
 /**
  * Lines which are known but have no state.
  *
- * @KI_HINWEIS: OPINF (e.g. "OPINFINS 1111…", "OPINFASP 1111…") are bit masks of available options
+ * OPINF (e.g. "OPINFINS 1111…", "OPINFASP 1111…") are bit masks of available options
  * sent by Marantz Cinema models (seen on Cinema 60); not documented, therefore no state.
  */
 export const IGNORED_LINES =

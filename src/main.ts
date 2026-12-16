@@ -176,11 +176,11 @@ class Denon extends utils.Adapter {
 
         client.on('connectError', (code, message, repeated) => {
             void this.setState('info.connection', false, true);
-            // @KI_HINWEIS: The same error is only logged once as warning, repetitions go to debug (issues #149, #240)
+            // The same error is only logged once as warning, repetitions go to debug (issues #149, #240)
             const level = repeated ? 'debug' : 'warn';
             switch (code) {
                 case 'ECONNREFUSED': {
-                    // @KI_HINWEIS: A booting AVR (e.g. after a power loss) refuses connections for a few seconds.
+                    // A booting AVR (e.g. after a power loss) refuses connections for a few seconds.
                     // Only a refusal lasting longer than REFUSED_WARN_AFTER_MS hints at another telnet client.
                     const now = Date.now();
                     if (!this.refusedSince) {
@@ -289,7 +289,7 @@ class Denon extends utils.Adapter {
      * Removes the object tree of versions before 2.0.0-alpha.8 once. All ids were renamed in 2.0, the new
      * objects are created as soon as the AVR answers.
      *
-     * @KI_HINWEIS: Detection by the old channel "zoneMain" or "settings", both do not exist in the new tree.
+     * Detection by the old channel "zoneMain" or "settings", both do not exist in the new tree.
      */
     private async migrateObjectTree(): Promise<void> {
         const zoneMain = await this.getObjectAsync('zoneMain');
@@ -745,7 +745,7 @@ class Denon extends utils.Adapter {
         }
         if (dp.id === 'main.power') {
             if (value === true && this.mainZoneOn === false) {
-                // @KI_HINWEIS: Settings can change in standby (e.g. via the app). Reading them again when the main zone
+                // Settings can change in standby (e.g. via the app). Reading them again when the main zone
                 // is switched on keeps them current. The state can't be used to detect the transition because a user
                 // write sets it to true (ack=false) before the echo arrives.
                 await this.sendRequests(this.filterQueries(SETTING_QUERIES));
@@ -789,7 +789,7 @@ class Denon extends utils.Adapter {
             }
             const key = String(parseInt(preset[1], 10));
             const name = preset[2].replace(/\s\s+/g, ' ').trim();
-            // @KI_HINWEIS: The AVR-X2200W answers all 36 slots, empty ones only blow up the JSON
+            // The AVR-X2200W answers all 36 slots, empty ones only blow up the JSON
             if (name) {
                 presets[key] = name;
             } else {
@@ -916,6 +916,10 @@ class Denon extends utils.Adapter {
             const codes = this.inputUsage.size
                 ? [...this.inputUsage].filter(([, used]) => used).map(([code]) => code)
                 : Object.keys(DEFAULT_INPUTS);
+            // Bluetooth is missing in the input list of some models (e.g. AVR-X4300H), but "SIBT" works
+            if (this.inputUsage.size && !this.inputUsage.has('BT')) {
+                codes.push('BT');
+            }
             const list: Record<string, string> = {};
             for (const code of codes) {
                 list[code] = this.inputNames.get(code) ?? DEFAULT_INPUTS[code] ?? code;
@@ -956,7 +960,7 @@ class Denon extends utils.Adapter {
         if (JSON.stringify(old) === JSON.stringify(next)) {
             return;
         }
-        // @KI_HINWEIS: extendObject merges deep, so removed keys would stay in the list. Clearing with null
+        // extendObject merges deep, so removed keys would stay in the list. Clearing with null
         // first and setting the new list afterwards replaces it without setObject() (repochecker S5054, #451).
         await this.extendObject(id, { common: { states: null as unknown as Record<string, string> } });
         await this.extendObject(id, { common: { states: next } });
