@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "denon",
-    "version": "2.0.5",
+    "version": "2.0.6",
     "news": {
+      "2.0.6": {
+        "en": "Bluetooth can be selected as input (`main.input` = `BT`) on models that do not report it in their input list, e.g. AVR-X4300H",
+        "de": "Bluetooth kann jetzt als Eingang gewählt werden (`main.input` = `BT`), auch bei Modellen, die Bluetooth nicht in ihrer Eingangsliste melden, z. B. AVR-X4300H",
+        "ru": "Bluetooth можно выбрать в качестве входа (`main.input` = `BT`) на моделях, которые не сообщают об этом в списке входных данных, например AVR-X4300H",
+        "pt": "Bluetooth pode ser usado como entrada (`main.input` = `BT`) em modelos que não o listam, como AVR-X4300H",
+        "nl": "Bluetooth kan worden geselecteerd als invoer (`main.input` = `BT`) op modellen die dit niet melden in hun invoerlijst, bijvoorbeeld AVR-X4300H",
+        "fr": "Le Bluetooth peut être sélectionné (`main.input` = `BT`) sur les modèles qui ne le signalent pas, par exemple AVR-X4300H",
+        "it": "Il Bluetooth può essere selezionato come ingresso (`main.input` = `BT`) anche sui modelli che non lo indicano nel loro elenco degli ingressi, ad es. AVR-X4300H",
+        "es": "Se puede seleccionar Bluetooth como entrada (`main.input` = `BT`) en los modelos que no lo indican en su lista, p. ej., el AVR-X4300H",
+        "pl": "Bluetooth może być wybrany jako wejście (`main.input` = `BT`) w modelach, które nie zgłaszają go na swojej liście wejściowej, np. AVR-X4300H",
+        "uk": "Bluetooth можна вибрати як вхід (`main.input` = `BT`) для моделей, які не повідомляють про це у своєму списку вхідних даних, наприклад AVR-X4300H",
+        "zh-cn": "对于未在输入列表中报告蓝牙的型号，例如 AVR-X4300H，可以选择蓝牙作为输入（`main.input` = `BT`）"
+      },
       "2.0.5": {
         "en": "configuration page: plain IP field, found receivers are shown below it; fixes the page freezing and not being saveable together with other changes",
         "de": "Konfigurationsseite: einfaches IP-Feld, gefundene Receiver werden darunter angezeigt; behebt, dass die Seite einfror und zusammen mit anderen Änderungen nicht gespeichert werden konnte",
@@ -80,19 +93,6 @@
         "pl": "Ważna zmiana: adapter został całkowicie przebudowany. Wszystkie stany mają nowe nazwy (np. zoneMain.powerZone → main.power), stare drzewo obiektów jest usuwane przy pierwszym uruchomieniu. Skrypty, VIS i aliasy trzeba dostosować, patrz \"Upgrade from 1.x\" w README\nstabilne połączenie z automatycznym ponownym łączeniem, nowa strona konfiguracji, nazwy wejść z amplitunera, stany tylko dla funkcji obsługiwanych przez amplituner\nwymaga Node.js 22.19 lub nowszego, js-controller 7.2.5 lub nowszego i admin 8.3.5 lub nowszego\nadapter jest teraz utrzymywany przez iobroker-community-adapters",
         "uk": "Важлива зміна: адаптер повністю перероблено. Усі стани мають нові імена (наприклад, zoneMain.powerZone → main.power), старе дерево об'єктів видаляється під час першого запуску. Скрипти, VIS і псевдоніми потрібно змінити, див. «Upgrade from 1.x» у README\nстабільне з'єднання з автоматичним перепідключенням, нова сторінка налаштувань, назви входів із ресивера, стани лише для функцій, які підтримує ресивер\nпотрібні Node.js 22.19 або новіший, js-controller 7.2.5 або новіший і admin 8.3.5 або новіший\nадаптер тепер підтримує iobroker-community-adapters",
         "zh-cn": "重大变更：适配器已全面重写。所有状态都有新名称（例如 zoneMain.powerZone → main.power），旧的对象树会在首次启动时删除。必须调整脚本、VIS 和别名，请参阅 README 中的 \"Upgrade from 1.x\"\n稳定连接并自动重连，新的配置页面，输入名称来自接收机，仅为接收机支持的功能创建状态\n需要 Node.js 22.19 或更高版本、js-controller 7.2.5 或更高版本以及 admin 8.3.5 或更高版本\n适配器现由 iobroker-community-adapters 维护"
-      },
-      "1.15.12": {
-        "en": "updated dependencies\nadded tier and license information\nfixed invalid object `denon.0`",
-        "de": "aktualisierte abhängigkeiten\nzusätzliche tier- und lizenzinformationen\nungültiges objekt `denon.0`",
-        "ru": "обновленные зависимости\nдобавленный уровень и лицензионная информация\nнедействительными",
-        "pt": "dependências atualizadas\nadicionada informação de nível e licença\nobjeto inválido fixo `denon.0`",
-        "nl": "bijgewerkte afhankelijkheden\ntoegevoegde niveau- en licentieinformatie\nvast ongeldig object ",
-        "fr": "dépendances actualisées\nles informations de niveau et de licence ajoutées\nobjet non valide corrigé `denon.0`",
-        "it": "dipendenze aggiornate\ninformazioni aggiuntive di livello e licenza\noggetto non valido fisso `denon.0`",
-        "es": "dependencias actualizadas\ninformación de nivel añadido y licencia\nobjeto no válido fijo `denon.0`",
-        "pl": "zaktualizowane zależności\ndodane informacje dotyczące poziomu dokładności i licencji\nustawiony niepoprawny obiekt 'denon.0'",
-        "uk": "оновлені залежності\nдодано ярус та ліцензія\n`denon.0`",
-        "zh-cn": "更新的依赖关系\n增加了分层和许可证信息\n固定无效对象`denon.0'"
       }
     },
     "messages": [

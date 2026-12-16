@@ -127,7 +127,7 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.0.6 (2026-12-16)
 * (Schimi1983) Bluetooth can be selected as input (`main.input` = `BT`) on models that do not report it in their input list, e.g. AVR-X4300H
 
 ### 2.0.5 (2026-12-03)
@@ -143,11 +143,6 @@ This adapter would not have been possible without the great work of @foxriver76 
 ### 2.0.2 (2026-11-19)
 * (Schimi1983) new settings from the Marantz Cinema protocols: M-DAX, IMAX Enhanced, DAC filter, illumination; Bass Sync
 * (Schimi1983) README shortened: list of all states and upgrade table moved to the docs folder
-
-### 2.0.1 (2026-11-19)
-* (Schimi1983) value lists are updated with extendObject instead of setObject, old workflow file removed (#451)
-* (Schimi1983) Marantz Cinema: option lines (`OPINF…`) are no longer logged as unhandled
-* (Schimi1983) audio signal code 12 is shown as "No signal" (Marantz Cinema sends it in standby)
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
