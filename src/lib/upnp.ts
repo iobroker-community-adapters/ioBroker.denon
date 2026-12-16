@@ -206,7 +206,7 @@ export function ssdpScan(
         });
     });
 
-    // @KI_HINWEIS: adapter timers instead of plain setTimeout, so a scan running during unload is cleared (repochecker S5005)
+    // adapter timers instead of plain setTimeout, so a scan running during unload is cleared (repochecker S5005)
     timer = timers.setTimeout(() => {
         timer = null;
 
