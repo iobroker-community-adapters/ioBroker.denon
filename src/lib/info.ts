@@ -6,7 +6,7 @@
 /**
  * Plain text of the SSINFAISSIG codes.
  *
- * @KI_HINWEIS: Measured on an AVR-X2200W (2026-10-28, NVIDIA Shield with passthrough). Codes are model specific and
+ * Measured on an AVR-X2200W (2026-10-28, NVIDIA Shield with passthrough). Codes are model specific and
  * not part of the official protocol, unknown codes are shown as "unknown (code)".
  */
 export const AUDIO_SIGNAL_TEXT: Readonly<Record<string, string>> = {
@@ -18,7 +18,7 @@ export const AUDIO_SIGNAL_TEXT: Readonly<Record<string, string>> = {
     '06': 'DTS',
     '08': 'DTS-HD High Resolution',
     '09': 'DTS-HD Master Audio',
-    // @KI_HINWEIS: 12 = no valid signal: AVR-X2200W while switching, Marantz Cinema 60 permanently in standby (forum test)
+    // 12 = no valid signal: AVR-X2200W while switching, Marantz Cinema 60 permanently in standby (forum test)
     12: 'No signal',
 };
 

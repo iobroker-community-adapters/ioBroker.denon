@@ -81,8 +81,9 @@ export function formatVolume(volume: number, max = 98): string {
 /**
  * Formats a zone 2/3 volume. Zones only accept whole steps.
  *
- * @KI_HINWEIS: Verified live on an AVR-X2200W (2026-10-28): "Z2355" is silently ignored, "Z235" works.
+ * Verified live on an AVR-X2200W (2026-10-28): "Z2355" is silently ignored, "Z235" works.
  * Rounding to whole steps is accepted by every model, so it is done for all of them.
+ *
  * @param volume volume, e.g. 35.5
  */
 export function formatZoneVolume(volume: number): string {
@@ -232,7 +233,7 @@ export function formatSleepTimer(minutes: number): string | undefined {
 /**
  * Resolution digits of the 3 digit SSINFSIGRES code (models around 2015, e.g. AVR-X2200W).
  *
- * @KI_HINWEIS: Verified live on an AVR-X2200W (2026-10-28) by switching the output mode of a media player:
+ * Verified live on an AVR-X2200W (2026-10-28) by switching the output mode of a media player:
  * 2 = 480p/576p, 6 = 720p, 7 = 1080p 50/60 Hz, 8 = 1080p 24 Hz, 9 = 2160p (4K), 0 = no signal.
  * A = 2160p 50/60 Hz: NVIDIA Shield set to "4K 59,940 Hz" gives "0AA" for every title (2026-10-28).
  * 9 = 2160p 24/25 Hz: Shield with frame rate matching, 2160p24 (also HDR10) and 2160p25 both give "099".

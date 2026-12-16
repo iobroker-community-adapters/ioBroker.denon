@@ -204,6 +204,8 @@ tests.integration(path.join(__dirname, '..'), {
                     BD: 'Blu-ray',
                     'SAT/CBL': 'CBL/SAT',
                     MPLAY: 'Shield',
+                    // not reported by every model (e.g. AVR-X4300H), but switchable with "SIBT"
+                    BT: 'Bluetooth',
                 });
                 const z2 = await harness.objects.getObjectAsync('denon.0.zone2.input');
                 expect(z2.common.states).to.have.property('SOURCE');

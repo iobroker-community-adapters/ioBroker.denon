@@ -84,7 +84,7 @@ const LF = 0x0a;
 /**
  * Splits a raw TCP byte stream into protocol lines.
  *
- * @KI_HINWEIS: Lines are split at CR (0x0D) only, which is the terminator defined by the protocol spec.
+ * Lines are split at CR (0x0D) only, which is the terminator defined by the protocol spec.
  * LF (0x0A) must NOT be treated as separator: in NSE display lines the second byte is an attribute
  * byte (bit 1 = folder, bit 3 = cursor), so a selected folder line carries 0x0A inside the payload.
  * Splitting at LF cut those lines in two (verified live on an AVR-X2200W).
@@ -286,7 +286,7 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
     }
 
     private delay(ms: number): Promise<void> {
-        // @KI_HINWEIS: No timer after stop(), ioBroker warns "setTimeout called, but adapter is shutting down"
+        // No timer after stop(), ioBroker warns "setTimeout called, but adapter is shutting down"
         if (this.stopped) {
             return Promise.resolve();
         }

@@ -1,7 +1,7 @@
 /**
  * Reads /goform/Deviceinfo.xml of Denon/Marantz AVRs.
  *
- * @KI_HINWEIS: HTTP is only used once at startup to identify the device (brand, model, number of zones).
+ * HTTP is only used once at startup to identify the device (brand, model, number of zones).
  * All control and state updates still use telnet. Models up to 2015 serve the file on port 80, models from
  * 2016 on port 8080 (port 80 answers 403 there). AppCommand.xml is not used because e.g. the AVR-X2200W
  * returns an empty <rx/> for it.

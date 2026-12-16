@@ -163,6 +163,14 @@ describe('datapoints', () => {
             expect(cmd('main.volumeUp', false)).to.deep.equal([]);
         });
 
+        it('accepts known inputs missing in the list reported by the AVR', () => {
+            const dp = DATAPOINTS_BY_ID.get('main.input')!;
+            const reported = { TV: 'TV Audio', NET: 'HEOS Music' };
+            expect(formatCommand(dp, 'BT', reported)).to.deep.equal({ commands: ['SIBT'] });
+            expect(formatCommand(dp, 'NET', reported)).to.deep.equal({ commands: ['SINET'] });
+            expect(formatCommand(dp, 'XYZ', reported)).to.have.property('error');
+        });
+
         it('sends quick select for the detected brand', () => {
             expect(cmd('main.quickSelect', 2, 'QUICK')).to.deep.equal(['MSQUICK2']);
             expect(cmd('zone2.quickSelect', 1, 'SMART')).to.deep.equal(['Z2SMART1']);
