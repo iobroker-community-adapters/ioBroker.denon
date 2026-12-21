@@ -116,7 +116,7 @@ The complete table old → new: [Upgrading from 1.x](docs/en/upgrade-1x.md)
 If you are missing any functions or detected a bug, please open an [issue](https://github.com/iobroker-community-adapters/ioBroker.denon/issues).
 Please add a debug log and the model of your receiver.
 
-Version 2.0 is tested with a Denon AVR-X2200W. Testers reported it working with a Marantz CINEMA 60 and a Marantz SR6011.
+Version 2.0 is tested with a Denon AVR-X2200W. Testers reported it working with a Denon AVR-X3800H, AVR-X4300H and AVR-S650H, a Marantz CINEMA 60 and a Marantz SR6011.
 
 ## Credits
 

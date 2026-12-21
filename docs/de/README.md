@@ -101,4 +101,4 @@ Bitte vorher ein Backup machen. Die komplette Tabelle alt → neu: [Update von 1
 Fehlende Funktionen oder Fehler bitte als [Issue](https://github.com/iobroker-community-adapters/ioBroker.denon/issues) melden,
 mit Debug-Log und Modell des Receivers.
 
-Version 2.0 ist mit einem Denon AVR-X2200W getestet. Tester haben sie erfolgreich mit einem Marantz CINEMA 60 und einem Marantz SR6011 genutzt.
+Version 2.0 ist mit einem Denon AVR-X2200W getestet. Tester haben sie erfolgreich mit den Denon AVR-X3800H, AVR-X4300H und AVR-S650H sowie den Marantz CINEMA 60 und SR6011 genutzt.
