@@ -329,6 +329,10 @@ Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ### 0.0.1
 * (foxriver76) initial release
+## 2.0.2 (2026-11-19)
+* (Schimi1983) new settings from the Marantz Cinema protocols: M-DAX, IMAX Enhanced, DAC filter, illumination; Bass Sync
+* (Schimi1983) README shortened: list of all states and upgrade table moved to the docs folder
+
 ## 2.0.1 (2026-11-19)
 * (Schimi1983) value lists are updated with extendObject instead of setObject, old workflow file removed (#451)
 * (Schimi1983) Marantz Cinema: option lines (`OPINF…`) are no longer logged as unhandled
