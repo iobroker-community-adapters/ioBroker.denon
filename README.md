@@ -16,8 +16,9 @@
 
 ## Denon/Marantz AVR adapter for ioBroker
 
-Control your Denon or Marantz AV receiver from ioBroker: power, volume, input, surround mode, zone 2/3, tuner and many
-sound and video settings. Changes made on the receiver (e.g. with the remote) show up in ioBroker immediately.
+Control your [Denon](https://www.denon.com) or [Marantz](https://www.marantz.com) AV receiver from ioBroker:
+power, volume, input, surround mode, zone 2/3, tuner and many sound and video settings. Changes made on the receiver
+(e.g. with the remote) show up in ioBroker immediately.
 
 [🇩🇪 Deutsche Dokumentation](docs/de/README.md)
 
@@ -31,7 +32,7 @@ or any associated subsidiaries, logos or trademarks.
 
 1. On the receiver, set "Network" → "Network Control" to **"Always On"** (details [below](#network-setup-of-the-av-receiver)).
 2. In ioBroker open the tab "Adapters", search for **denon** and click "+".
-3. Enter the IP address of the receiver in the instance settings (or pick it from the list of found devices) and save.
+3. Enter the IP address of the receiver in the instance settings (receivers found in the network are shown below the field) and save.
 4. After a few seconds `info.connection` turns green and the states of your receiver appear under `denon.0`.
 
 That's all. Which states are created depends on the model: the adapter only creates what your receiver supports.
@@ -127,6 +128,14 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) commands that could not be carried out (invalid value, receiver not reachable, setting not available at the moment) are confirmed with the actual value instead of staying unconfirmed
+- (Schimi1983) `netAudio.loadPreset` and `netAudio.savePreset` are confirmed
+- (Schimi1983) multi zone amplifiers (POA-3012CI): selecting `NORMAL` from the list no longer switches the zone to bridged mode, inputs can be selected from the list, wrong values no longer stop the adapter
+- (Schimi1983) device search on the configuration page closes its network connections again
+- (Schimi1983) names of newly created states are available in all languages of ioBroker, existing names stay as they are
+
 ### 2.0.6 (2026-12-16)
 * (Schimi1983) Bluetooth can be selected as input (`main.input` = `BT`) on models that do not report it in their input list, e.g. AVR-X4300H
 

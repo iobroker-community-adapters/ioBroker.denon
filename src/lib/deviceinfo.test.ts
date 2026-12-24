@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { buildBaseUrl, fetchDeviceInfo, parseDeviceInfo } from './deviceinfo';
 
 /** Shortened Deviceinfo.xml of the AVR-X2200W (recorded live 2026-10-27) */
@@ -35,7 +35,7 @@ function fakeFetch(map: Record<string, { status: number; body?: string } | 'thro
 describe('deviceinfo', () => {
     it('parses brand, model, zones and functions', () => {
         const info = parseDeviceInfo(X2200W, 80);
-        expect(info).to.deep.equal({
+        assert.deepEqual(info, {
             model: 'AVR-X2200W',
             brand: 'Denon',
             zones: 2,
@@ -50,18 +50,18 @@ describe('deviceinfo', () => {
             /AVR-X2200W/g,
             'SR6015',
         );
-        expect(parseDeviceInfo(xml, 8080)).to.deep.include({ brand: 'Marantz', model: 'SR6015', port: 8080 });
+        assert.partialDeepStrictEqual(parseDeviceInfo(xml, 8080), { brand: 'Marantz', model: 'SR6015', port: 8080 });
     });
 
     it('rejects unrelated documents', () => {
-        expect(parseDeviceInfo('<html>403 Forbidden</html>', 80)).to.equal(undefined);
+        assert.equal(parseDeviceInfo('<html>403 Forbidden</html>', 80), undefined);
     });
 
     it('puts IPv6 literals in brackets', () => {
-        expect(buildBaseUrl('192.168.20.17', 80)).to.equal('http://192.168.20.17:80');
-        expect(buildBaseUrl('fd00::17', 8080)).to.equal('http://[fd00::17]:8080');
-        expect(buildBaseUrl('[fd00::17]', 80)).to.equal('http://[fd00::17]:80');
-        expect(buildBaseUrl('avr.local', 80)).to.equal('http://avr.local:80');
+        assert.equal(buildBaseUrl('192.168.20.17', 80), 'http://192.168.20.17:80');
+        assert.equal(buildBaseUrl('fd00::17', 8080), 'http://[fd00::17]:8080');
+        assert.equal(buildBaseUrl('[fd00::17]', 80), 'http://[fd00::17]:80');
+        assert.equal(buildBaseUrl('avr.local', 80), 'http://avr.local:80');
     });
 
     it('falls back to port 8080 for 2016+ models (port 80 answers 403)', async () => {
@@ -73,10 +73,10 @@ describe('deviceinfo', () => {
                 'http://avr:8080/goform/Deviceinfo.xml': { status: 200, body: X2200W },
             }),
         );
-        expect(info?.port).to.equal(8080);
+        assert.equal(info?.port, 8080);
     });
 
     it('returns undefined if HTTP is not reachable', async () => {
-        expect(await fetchDeviceInfo('avr', 500, fakeFetch({}))).to.equal(undefined);
+        assert.equal(await fetchDeviceInfo('avr', 500, fakeFetch({})), undefined);
     });
 });

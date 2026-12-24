@@ -90,6 +90,8 @@ export function httpGet(
  * @param timeout timeout in ms (default 1000)
  * @param callback return result
  * @param timers timer functions of the adapter, so the scan is cleaned up on unload
+ * @param debug debug log
+ * @returns function which ends the scan without a result (needed on unload, the adapter clears the timer then)
  */
 export function ssdpScan(
     text: string,
@@ -97,14 +99,28 @@ export function ssdpScan(
     timeout: number,
     callback: (err: Error | null, res: SSDPResultEntry[]) => void,
     timers: ScanTimers,
-): void {
+    debug: (msg: string) => void,
+): () => void {
     timeout = timeout || 1_000;
 
     let timer: unknown;
 
     const interfaces = networkInterfaces();
-    const sockets: any[] = [];
+    const sockets: dgram.Socket[] = [];
     const result: any[] = [];
+    const stop = (): void => {
+        if (timer) {
+            timers.clearTimeout(timer);
+            timer = null;
+        }
+        for (const socket of sockets.splice(0)) {
+            try {
+                socket.close();
+            } catch {
+                // already closed
+            }
+        }
+    };
     Object.keys(interfaces).forEach(iName => {
         interfaces[iName]!.forEach(ipInfo => {
             if (!ipInfo.internal && ipInfo.family === 'IPv4') {
@@ -112,21 +128,16 @@ export function ssdpScan(
                     const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 
                     if (socket) {
+                        sockets.push(socket);
                         socket.unref();
 
                         // Send to port 1900 UDP request
                         socket.on('error', err => {
-                            if (timer) {
-                                timers.clearTimeout(timer);
-                                timer = null;
-                            }
+                            stop();
                             if (callback) {
                                 callback(err, result);
                                 // @ts-expect-error fix it
                                 callback = null;
-                            }
-                            if (socket) {
-                                socket.close();
                             }
                         });
 
@@ -160,12 +171,12 @@ export function ssdpScan(
                                     }
                                 }
                                 device.data = obj;
-                                console.log(`Answer from ${device.ip}`);
+                                debug(`Answer from ${device.ip}`);
                                 result.push(device);
                                 if (readXml && obj.LOCATION) {
                                     httpGet(obj.LOCATION, timeout, (err, data) => {
                                         if (err) {
-                                            console.error(`No answer from ${device.ip}: ${JSON.stringify(err)}`);
+                                            debug(`No answer from ${device.ip}: ${JSON.stringify(err)}`);
                                         } else if (data) {
                                             device.xml = data.split('\n');
                                             device.xml.forEach((line: string) => {
@@ -179,7 +190,7 @@ export function ssdpScan(
                                                 }
                                             });
                                         } else {
-                                            console.log(`No answer from ${device.ip}`);
+                                            debug(`No answer from ${device.ip}`);
                                         }
                                     });
                                 }
@@ -209,8 +220,7 @@ export function ssdpScan(
     // adapter timers instead of plain setTimeout, so a scan running during unload is cleared (repochecker S5005)
     timer = timers.setTimeout(() => {
         timer = null;
-
-        sockets.forEach(socket => socket.close());
+        stop();
 
         if (callback) {
             callback(null, result);
@@ -218,4 +228,5 @@ export function ssdpScan(
             callback = null;
         }
     }, timeout || 1_000);
+    return stop;
 }

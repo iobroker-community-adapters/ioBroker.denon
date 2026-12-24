@@ -2,9 +2,9 @@
 
 # ioBroker.denon – Denon/Marantz AV-Receiver
 
-Mit diesem Adapter steuerst du deinen Denon- oder Marantz-AV-Receiver aus ioBroker: ein- und ausschalten, Lautstärke,
-Eingang, Surround-Modus, Zone 2/3, Tuner und viele Klang- und Bildeinstellungen. Änderungen am Receiver (z. B. über die
-Fernbedienung) erscheinen sofort in ioBroker.
+Mit diesem Adapter steuerst du deinen AV-Receiver von [Denon](https://www.denon.com) oder [Marantz](https://www.marantz.com) aus
+ioBroker: ein- und ausschalten, Lautstärke, Eingang, Surround-Modus, Zone 2/3, Tuner und viele Klang- und
+Bildeinstellungen. Änderungen am Receiver (z. B. über die Fernbedienung) erscheinen sofort in ioBroker.
 
 ## Haftungsausschluss
 

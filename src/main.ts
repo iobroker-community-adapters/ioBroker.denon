@@ -1,9 +1,11 @@
 import * as utils from '@iobroker/adapter-core';
-import { DenonTelnetClient, type CommandPriority } from './lib/telnet';
+import { DenonTelnetClient, isPowerOnCommand, type CommandPriority } from './lib/telnet';
+import { CommandConfirmation } from './lib/confirm';
 import * as protocol from './lib/protocol';
 import { type DeviceInfo, fetchDeviceInfo } from './lib/deviceinfo';
 import {
     CHANNELS,
+    type CommandResult,
     CORE_QUERIES,
     type Datapoint,
     DATAPOINTS_BY_ID,
@@ -15,6 +17,7 @@ import {
     type LineMatch,
     matchLine,
     NAME_QUERIES,
+    readBackQueries,
     SETTING_QUERIES,
     ZONE_SOURCE_INPUT,
 } from './lib/datapoints';
@@ -29,6 +32,7 @@ import {
     SIGNAL_INFO_STATES,
     VIDEO_RESOLUTION_STATES,
 } from './lib/info';
+import { tr } from './lib/names';
 import * as helper from './lib/utils';
 import * as states from './lib/states';
 import { ssdpScan } from './lib/upnp';
@@ -135,6 +139,27 @@ class Denon extends utils.Adapter {
     private readonly quickNames = new Map<string, string>();
     /** Timestamp of the first refused connection attempt in a row, 0 = none */
     private refusedSince = 0;
+    /** True once a command could not be sent, reset when the connection is established */
+    private notConnectedWarned = false;
+    /** States for which an unconfirmed command was already reported as warning */
+    private readonly notConfirmedWarned = new Set<string>();
+    /** Functions which end the running device searches */
+    private readonly runningScans = new Set<() => void>();
+    /** Confirms commands which the receiver does not confirm by itself */
+    private readonly confirmation = new CommandConfirmation({
+        getState: id => this.getStateAsync(id),
+        setConfirmed: async (id, val) => {
+            await this.setState(id, val, true);
+        },
+        sendQueries: queries => this.sendRequests(queries, 'high'),
+        enqueue: fn => this.enqueue(fn),
+        // Some receivers only answer PW? in standby. Until the receiver type is known all other lines are dropped, so
+        // a missing report does not mean that a command was ignored.
+        isConnected: () => !!this.receiverType && !!this.telnet?.connected,
+        onNotConfirmed: id => this.reportNotConfirmed(id),
+        setTimeout: (cb, ms) => this.setTimeout(cb, ms),
+        clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
+    });
 
     /**
      * @param options adapter options
@@ -156,6 +181,8 @@ class Denon extends utils.Adapter {
     private attachClientHandlers(client: DenonTelnetClient): void {
         client.on('connected', () => {
             this.refusedSince = 0;
+            this.notConnectedWarned = false;
+            this.confirmation.resume();
             void this.setState('info.connection', true, true);
             this.log.info(`[CONNECT] Adapter connected to DENON/Marantz AVR: ${this.avrHost}`);
             if (!this.receiverType) {
@@ -225,6 +252,18 @@ class Denon extends utils.Adapter {
     }
 
     /**
+     * Runs a function in line with the processing of received lines
+     *
+     * @param fn function
+     */
+    private enqueue(fn: () => Promise<void>): Promise<void> {
+        this.lineChain = this.lineChain
+            .then(fn)
+            .catch((e: unknown) => this.log.warn(`Could not write back a value: ${(e as Error).message}`));
+        return this.lineChain;
+    }
+
+    /**
      * Is called when adapter shuts down - callback has to be called under any circumstances!
      *
      * @param callback callback which has to be called
@@ -235,6 +274,10 @@ class Denon extends utils.Adapter {
             this.stopPoll();
             if (this.nameListTimer) {
                 this.clearTimeout(this.nameListTimer);
+            }
+            this.confirmation.stop();
+            for (const stopScan of this.runningScans) {
+                stopScan();
             }
             this.log.info('[END] Stopping Denon AVR adapter...');
             this.telnet?.stop();
@@ -264,6 +307,15 @@ class Denon extends utils.Adapter {
         await this.migrateObjectTree();
         const pattern = await this.getStateAsync(EXPERT_PATTERN);
         this.updateExpertRegex(pattern?.ack ? pattern.val : null);
+        // Values of the last run, needed if a command is rejected before the receiver reported the value again
+        for (const [id, state] of Object.entries(await this.getStatesAsync('*'))) {
+            if (state?.ack && state.val !== null) {
+                this.confirmation.remember(id.substring(this.namespace.length + 1), state.val);
+            }
+        }
+        if (this.unloading) {
+            return;
+        }
         this.subscribeStates('*');
 
         this.telnet = new DenonTelnetClient({
@@ -280,6 +332,11 @@ class Denon extends utils.Adapter {
         });
         if (this.config.useHttpInfo !== false) {
             await this.identifyDevice(host);
+        }
+        // The instance can be stopped while the HTTP requests are running. In compact mode the process goes on, and the
+        // receiver accepts only one connection.
+        if (this.unloading) {
+            return;
         }
         this.attachClientHandlers(this.telnet);
         this.telnet.start();
@@ -415,11 +472,19 @@ class Denon extends utils.Adapter {
             const channel = parts.slice(0, i).join('.');
             const name = CHANNELS[channel];
             if (name && !this.ensuredObjects.has(channel)) {
-                await this.extendObject(channel, { type: 'channel', common: { name }, native: {} });
+                await this.extendObject(
+                    channel,
+                    { type: 'channel', common: { name: tr(name) }, native: {} },
+                    { preserve: { common: ['name'] } },
+                );
                 this.ensuredObjects.add(channel);
             }
         }
-        await this.extendObject(id, obj, { preserve: { common: ['name'] } });
+        // Names are only written when the object is created, existing ones stay as they are
+        const name = typeof obj.common?.name === 'string' ? tr(obj.common.name) : obj.common?.name;
+        await this.extendObject(id, { ...obj, common: { ...obj.common, name } } as ioBroker.SettableObject, {
+            preserve: { common: ['name'] },
+        });
         this.ensuredObjects.add(id);
     }
 
@@ -504,11 +569,15 @@ class Denon extends utils.Adapter {
      * @param obj the received message
      */
     private onMessage(obj: ioBroker.Message): void {
-        if (typeof obj !== 'object' || obj.command !== 'browse' || !obj.callback) {
+        if (!obj || typeof obj !== 'object' || !obj.callback) {
+            return;
+        }
+        if (obj.command !== 'browse') {
+            this.sendTo(obj.from, obj.command, { error: `Unknown command "${obj.command}"` }, obj.callback);
             return;
         }
         this.log.info('[DISCOVERY] Searching for Denon/Marantz AVRs via SSDP');
-        ssdpScan(
+        const stopScan = ssdpScan(
             'M-SEARCH * HTTP/1.1\r\n' +
                 'HOST: 239.255.255.250:1900\r\n' +
                 'ST: ssdp:all\r\n' +
@@ -518,6 +587,7 @@ class Denon extends utils.Adapter {
             true,
             4_000,
             (err, result) => {
+                this.runningScans.delete(stopScan);
                 const devices = (result ?? [])
                     .filter(dev => /^(denon|marantz)$/i.test(dev.manufacturer ?? ''))
                     .map(dev => `${dev.ip} (${dev.name})`);
@@ -531,7 +601,9 @@ class Denon extends utils.Adapter {
                 setTimeout: (cb, ms) => this.setTimeout(cb, ms),
                 clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
             },
+            msg => this.log.debug(`[DISCOVERY] ${msg}`),
         );
+        this.runningScans.add(stopScan);
     }
 
     /**
@@ -562,12 +634,30 @@ class Denon extends utils.Adapter {
      * @param state new state, null if deleted
      */
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
-        // Ignore acknowledged state changes or error states
-        if (!id || !state || state.ack || state.val === null) {
+        if (!id || !state) {
             return;
         }
-        await this.handleCommand(id.substring(this.namespace.length + 1), state.val);
-        await this.acknowledgeButton(id, state.val);
+        const stateId = id.substring(this.namespace.length + 1);
+        if (state.ack) {
+            // All values reported by the receiver pass here, whichever handler wrote them
+            if (state.from === `system.adapter.${this.namespace}`) {
+                this.confirmation.remember(stateId, state.val);
+            }
+            return;
+        }
+        this.confirmation.cancel(stateId);
+        try {
+            if (state.val === null) {
+                // null is no command
+                await this.restoreState(stateId, state.val);
+                return;
+            }
+            await this.handleCommand(stateId, state.val);
+            await this.acknowledgeButton(id, state.val);
+        } catch (e) {
+            this.log.warn(`[COMMAND] Could not process ${stateId}: ${(e as Error).message}`);
+            await this.restoreState(stateId, state.val);
+        }
     }
 
     /**
@@ -589,6 +679,51 @@ class Denon extends utils.Adapter {
     }
 
     /**
+     * Shows the last value reported by the receiver again after a command which could not be carried out
+     *
+     * @param id state id relative to the instance
+     * @param val value written by the user
+     */
+    private async restoreState(id: string, val: ioBroker.StateValue): Promise<void> {
+        // States other than the ones of the adapter (e.g. created by a script) are not touched
+        if (
+            DATAPOINTS_BY_ID.has(id) ||
+            states.US_STATE_IDS.has(id) ||
+            this.ensuredObjects.has(id) ||
+            id === EXPERT_COMMAND ||
+            id === EXPERT_PATTERN
+        ) {
+            await this.confirmation.restore(id, val);
+        }
+    }
+
+    /**
+     * Reports a command which could not be sent, as warning only once per connection loss
+     *
+     * @param id state id relative to the instance
+     */
+    private reportNotConnected(id: string): void {
+        this.log[this.notConnectedWarned ? 'debug' : 'warn'](
+            `[COMMAND] ${id} was not sent because there is no connection to the receiver. Check its power supply and ` +
+                'set "Network Control" (IP Control) in its network menu to "Always On"',
+        );
+        this.notConnectedWarned = true;
+    }
+
+    /**
+     * Reports a command without any reaction of the receiver, as warning only once per state
+     *
+     * @param id state id relative to the instance
+     */
+    private reportNotConfirmed(id: string): void {
+        this.log[this.notConfirmedWarned.has(id) ? 'debug' : 'warn'](
+            `[COMMAND] The receiver did not react to the command for ${id}, the last known value is shown again. ` +
+                'Some settings can only be changed while the zone is switched on or in certain sound modes',
+        );
+        this.notConfirmedWarned.add(id);
+    }
+
+    /**
      * Translates a state change of the user into protocol commands
      *
      * @param id state id relative to the instance
@@ -605,26 +740,74 @@ class Denon extends utils.Adapter {
                 this.updateExpertRegex(val);
             } catch (e) {
                 this.log.warn(`[COMMAND] Cannot update expert reading pattern: ${(e as Error).message}`);
+                await this.restoreState(id, val);
             }
             return;
         }
         if (id === EXPERT_COMMAND) {
-            await this.sendRequest(String(val));
-            // acknowledge when connected, that's all we can do here
             if (this.telnet?.connected) {
-                await this.setState(EXPERT_COMMAND, val, true);
+                await this.sendRequest(String(val));
+            } else {
+                this.reportNotConnected(id);
+            }
+            // The text is no value of the receiver, so there is nothing to wait for or to restore
+            await this.setState(EXPERT_COMMAND, val, true);
+            return;
+        }
+
+        // Objects of a multi zone amplifier exist from the last run, even if it was not reachable yet in this one
+        const isUs = this.receiverType ? this.receiverType === 'US' : states.US_STATE_IDS.has(id);
+        const dp = isUs ? undefined : DATAPOINTS_BY_ID.get(id);
+        const res = isUs ? await this.formatUsCommand(id, val) : await this.formatAvrCommand(id, dp, val);
+        if ('error' in res) {
+            this.log.warn(`[COMMAND] ${res.error}`);
+            await this.restoreState(id, val);
+            return;
+        }
+        if (!res.commands.length) {
+            return;
+        }
+        const isButton = dp?.kind === 'button';
+        if (!this.telnet?.connected) {
+            this.reportNotConnected(id);
+            if (!isButton) {
+                await this.restoreState(id, val);
             }
             return;
         }
-
-        if (this.receiverType === 'US') {
-            return this.handleUsStateChange(id, val);
-        }
-
-        const dp = DATAPOINTS_BY_ID.get(id);
-        if (!dp) {
-            this.log.warn(`[COMMAND] ${id} can not be written`);
+        await this.sendRequests(res.commands, 'high');
+        if (isButton) {
             return;
+        }
+        // answers of multi zone amplifiers start with the same command and channel, e.g. "SV0180" -> "SV01?"
+        const queries = dp
+            ? readBackQueries(dp, this.quickSelectPrefix)
+            : res.commands.map(cmd => `${cmd.substring(0, 4)}?`);
+        if (queries.length) {
+            const powerOn = res.commands.some(cmd => isPowerOnCommand(cmd) || cmd === 'PW00ON');
+            this.confirmation.watch(id, val, queries, powerOn);
+        } else if (this.telnet.connected) {
+            // The receiver never reports this value (network presets), so sending it is all that can be confirmed
+            await this.setState(id, Number(val), true);
+        } else {
+            await this.restoreState(id, val);
+        }
+    }
+
+    /**
+     * Builds the commands of an AV receiver
+     *
+     * @param id state id relative to the instance
+     * @param dp datapoint, undefined if the id is unknown
+     * @param val written value
+     */
+    private async formatAvrCommand(
+        id: string,
+        dp: Datapoint | undefined,
+        val: ioBroker.StateValue,
+    ): Promise<CommandResult> {
+        if (!dp) {
+            return { error: `${id} can not be written` };
         }
         let stateMap: Record<string, string> | undefined;
         if (dp.kind === 'enum' || dp.kind === 'quick') {
@@ -632,12 +815,7 @@ class Denon extends utils.Adapter {
             stateMap =
                 obj?.common && 'states' in obj.common ? (obj.common.states as Record<string, string>) : undefined;
         }
-        const res = formatCommand(dp, val, stateMap, this.quickSelectPrefix);
-        if ('error' in res) {
-            this.log.warn(`[COMMAND] ${res.error}`);
-            return;
-        }
-        await this.sendRequests(res.commands, 'high');
+        return formatCommand(dp, val, stateMap, this.quickSelectPrefix);
     }
 
     /**
@@ -987,6 +1165,7 @@ class Denon extends utils.Adapter {
             return;
         }
         this.log.debug(`[UPDATE] Receiver type ${this.receiverType}, updating states`);
+        this.confirmation.resume();
         return void this.updateStates();
     }
 
@@ -1003,11 +1182,11 @@ class Denon extends utils.Adapter {
             }
             for (let i = 1; i <= 6; i++) {
                 const zoneNumber = i * 2;
-                await this.extendObject(`zone${zoneNumber}`, {
-                    type: 'channel',
-                    common: { name: `Zone ${zoneNumber}` },
-                    native: {},
-                });
+                await this.extendObject(
+                    `zone${zoneNumber}`,
+                    { type: 'channel', common: { name: tr(`Zone ${zoneNumber}`) }, native: {} },
+                    { preserve: { common: ['name'] } },
+                );
                 for (const obj of states.usCommandsZone) {
                     await this.ensureObject(`zone${zoneNumber}.${obj._id}`, {
                         type: obj.type,
@@ -1185,10 +1364,13 @@ class Denon extends utils.Adapter {
         }
 
         switch (data) {
+            // the protocol lists the answers without the channel "00"
             case 'PW00ON':
+            case 'PWON':
                 await this.setState('system.power', true, true);
                 break;
             case 'PW00STANDBY':
+            case 'PWSTANDBY':
                 await this.setState('system.power', false, true);
                 break;
             case 'TI00YES':
@@ -1212,141 +1394,86 @@ class Denon extends utils.Adapter {
     }
 
     /**
-     * Handle state change for US receiver
+     * Builds the command of a POA multi zone amplifier
      *
-     * @param id state id
-     * @param stateVal state value
+     * @param id state id relative to the instance
+     * @param stateVal written value
      */
-    private async handleUsStateChange(id: string, stateVal: any): Promise<void> {
+    private async formatUsCommand(id: string, stateVal: ioBroker.StateValue): Promise<CommandResult> {
+        const stateId = id;
         let zoneNumber = '';
         if (id.startsWith('zone')) {
             zoneNumber = id.split('.').shift()!.substring(4);
             zoneNumber = parseInt(zoneNumber) < 10 ? `0${zoneNumber}` : zoneNumber;
             id = id.split('.').pop()!;
         }
+        const invalid = { error: `"${String(stateVal)}" is not a valid value for ${stateId}` };
 
         switch (id) {
             case 'system.power':
-                if (stateVal === true) {
-                    await this.sendRequest('PW00ON');
-                } else {
-                    await this.sendRequest('PW00STANDBY');
-                }
-                break;
+                return { commands: [stateVal === true ? 'PW00ON' : 'PW00STANDBY'] };
             case 'display.brightness': {
                 const obj = await this.getObjectAsync('display.brightness');
-                await this.sendRequest(
-                    `SD00${helper.decodeState(obj!.common.states, stateVal).toUpperCase().slice(0, 3)}`,
-                );
-                break;
+                const label = helper.decodeState(obj!.common.states, String(stateVal));
+                return label ? { commands: [`SD00${label.toUpperCase().slice(0, 3)}`] } : invalid;
             }
-            case 'system.powerConfigurationChange':
-                if (stateVal.toUpperCase() === 'POWER BUTTON' || stateVal === '0') {
-                    await this.sendRequest('ST00PBTN');
-                } else if (stateVal.toUpperCase() === 'MASTER TRIGGER' || stateVal === '1') {
-                    await this.sendRequest('ST00TRIG');
-                } else if (stateVal.toUpperCase() === 'ON LINE' || stateVal === '2') {
-                    await this.sendRequest('ST00ONLI');
-                }
-                break;
+            case 'system.powerConfigurationChange': {
+                const code = states.usCode(id, stateVal);
+                return code ? { commands: [`ST00${code}`] } : invalid;
+            }
             case 'system.masterTriggerInput':
-                if (stateVal) {
-                    await this.sendRequest('TI00YES');
-                } else {
-                    await this.sendRequest('TI00NO');
-                }
-                break;
+                return { commands: [stateVal ? 'TI00YES' : 'TI00NO'] };
             case 'audioSignalInput':
-                if (stateVal) {
-                    await this.sendRequest(`AI${zoneNumber}YES`);
-                } else {
-                    await this.sendRequest(`AI${zoneNumber}NO`);
-                }
-                break;
-            case 'lowCutFilterSpeakerOne': {
-                const state = await this.getStateAsync(`zone${parseInt(zoneNumber)}.operationMode`);
-                if (state?.val?.toString() === '0' || state?.val === 'NORMAL') {
-                    const calculatedZoneNumber =
-                        parseInt(zoneNumber) % 2 ? parseInt(zoneNumber) : parseInt(zoneNumber) - 1;
-                    zoneNumber =
-                        calculatedZoneNumber < 10 ? `0${calculatedZoneNumber}` : calculatedZoneNumber.toString();
-                }
-                if (stateVal) {
-                    await this.sendRequest(`SF${zoneNumber}ON`);
-                } else {
-                    await this.sendRequest(`SF${zoneNumber}OFF`);
-                }
-                break;
-            }
+                return { commands: [`AI${zoneNumber}${stateVal ? 'YES' : 'NO'}`] };
+            case 'lowCutFilterSpeakerOne':
+                return { commands: [`SF${await this.speakerOneChannel(zoneNumber)}${stateVal ? 'ON' : 'OFF'}`] };
             case 'lowCutFilterSpeakerTwo':
-                if (stateVal) {
-                    await this.sendRequest(`SF${zoneNumber}ON`);
-                } else {
-                    await this.sendRequest(`SF${zoneNumber}OFF`);
-                }
-                break;
-            case 'operationMode':
-                if (stateVal === 0 || stateVal === 'NORMAL') {
-                    await this.sendRequest(`SO${zoneNumber}NOR`);
-                } else {
-                    await this.sendRequest(`SO${zoneNumber}BRI`);
-                }
-                break;
-            case 'selectInputOne': {
-                const state = await this.getStateAsync(`zone${parseInt(zoneNumber)}.operationMode`);
-                if (state?.val?.toString() === '0' || state?.val === 'NORMAL') {
-                    const calculatedZoneNumber =
-                        parseInt(zoneNumber) % 2 ? parseInt(zoneNumber) : parseInt(zoneNumber) - 1;
-                    zoneNumber =
-                        calculatedZoneNumber < 10 ? `0${calculatedZoneNumber}` : calculatedZoneNumber.toString();
-                }
-                await this.sendRequest(`SI${zoneNumber}${stateVal.replace(' ', '')}`);
-                break;
+                return { commands: [`SF${zoneNumber}${stateVal ? 'ON' : 'OFF'}`] };
+            case 'operationMode': {
+                // Bridging the wrong speakers can damage them, so unknown values are rejected. "true" always was BRIDGED.
+                const code = stateVal === true ? 'BRI' : states.usCode(id, stateVal);
+                return code ? { commands: [`SO${zoneNumber}${code}`] } : invalid;
             }
-            case 'selectInputTwo':
-                await this.sendRequest(`SI${zoneNumber}${stateVal.replace(' ', '')}`);
-                break;
-            case 'speakerOneVolume': {
-                const state = await this.getStateAsync(`zone${parseInt(zoneNumber)}.operationMode`);
-                if (state?.val?.toString() === '0' || state?.val === 'NORMAL') {
-                    const calculatedZoneNumber =
-                        parseInt(zoneNumber) % 2 ? parseInt(zoneNumber) : parseInt(zoneNumber) - 1;
-                    zoneNumber =
-                        calculatedZoneNumber < 10 ? `0${calculatedZoneNumber}` : calculatedZoneNumber.toString();
+            case 'selectInputOne':
+            case 'selectInputTwo': {
+                const code = states.usCode(id, stateVal);
+                if (!code) {
+                    return invalid;
                 }
-
-                const vol = protocol.formatVolume(stateVal);
-                await this.sendRequest(`SV${zoneNumber}${vol}`);
-                this.log.debug(`[INFO] <== Changed speakerOneVolume to ${vol}`);
-                break;
+                const channel = id === 'selectInputOne' ? await this.speakerOneChannel(zoneNumber) : zoneNumber;
+                return { commands: [`SI${channel}${code}`] };
             }
-            case 'speakerTwoVolume': {
-                const vol = protocol.formatVolume(stateVal);
-                await this.sendRequest(`SV${zoneNumber}${vol}`);
-                this.log.debug(`[INFO] <== Changed speakerTwoVolume to ${vol}`);
-                break;
-            }
+            case 'speakerOneVolume':
+                return {
+                    commands: [
+                        `SV${await this.speakerOneChannel(zoneNumber)}${protocol.formatVolume(Number(stateVal))}`,
+                    ],
+                };
+            case 'speakerTwoVolume':
+                return { commands: [`SV${zoneNumber}${protocol.formatVolume(Number(stateVal))}`] };
             case 'triggerInput':
-                if (stateVal) {
-                    await this.sendRequest(`TI${zoneNumber}YES`);
-                } else {
-                    await this.sendRequest(`TI${zoneNumber}NO`);
-                }
-                break;
-            case 'zoneTurnOnModeChange':
-                if (stateVal.toString() === '0' || stateVal.toUpperCase() === 'CONSTANT') {
-                    await this.sendRequest(`ST${zoneNumber}CONT`);
-                } else if (stateVal.toString() === '1' || stateVal.toUpperCase() === 'TRIGGER IN') {
-                    await this.sendRequest(`ST${zoneNumber}TRIG`);
-                } else if (stateVal.toString() === '2' || stateVal.toUpperCase() === 'AUDIO SIGNAL') {
-                    await this.sendRequest(`ST${zoneNumber}ASIG`);
-                } else if (stateVal.toString() === '3' || stateVal.toUpperCase() === 'OFF') {
-                    await this.sendRequest(`ST${zoneNumber}OFF`);
-                }
-                break;
+                return { commands: [`TI${zoneNumber}${stateVal ? 'YES' : 'NO'}`] };
+            case 'zoneTurnOnModeChange': {
+                const code = states.usCode(id, stateVal);
+                return code ? { commands: [`ST${zoneNumber}${code}`] } : invalid;
+            }
             default:
-                this.log.error(`[COMMAND] ${id} is not a valid US state`);
+                return { error: `${stateId} can not be written` };
         }
+    }
+
+    /**
+     * Channel of speaker one. In normal mode it is the odd channel below the zone number, a bridged zone only has one.
+     *
+     * @param zoneNumber two digit zone number, e.g. "02"
+     */
+    private async speakerOneChannel(zoneNumber: string): Promise<string> {
+        const zone = parseInt(zoneNumber);
+        const state = await this.getStateAsync(`zone${zone}.operationMode`);
+        if (state?.val?.toString() === '0' || state?.val === 'NORMAL') {
+            return String(zone % 2 ? zone : zone - 1).padStart(2, '0');
+        }
+        return zoneNumber;
     }
 }
 
