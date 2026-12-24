@@ -183,3 +183,33 @@ export const usCommands: ioBroker.StateObject[] = [
         native: {},
     },
 ];
+
+/** Protocol codes of the value lists above, in the order of their keys 0, 1, 2 ... */
+const US_CODES: Readonly<Record<string, readonly string[]>> = {
+    selectInputOne: ['BUSL', 'BUSR', 'BUSM', 'AUX'],
+    selectInputTwo: ['BUSL', 'BUSR', 'BUSM', 'AUX'],
+    operationMode: ['NOR', 'BRI'],
+    zoneTurnOnModeChange: ['CONT', 'TRIG', 'ASIG', 'OFF'],
+    'system.powerConfigurationChange': ['PBTN', 'TRIG', 'ONLI'],
+};
+
+/**
+ * Resolves the value written into a state with a value list. Selection lists write the key, scripts often the label.
+ *
+ * @param id id as in the lists above, i.e. without the zone
+ * @param val key (as number or string), label or protocol code
+ * @returns protocol code or undefined if the value is not in the list
+ */
+export function usCode(id: string, val: ioBroker.StateValue): string | undefined {
+    const normalize = (text: unknown): string => String(text).replace(/\s/g, '').toUpperCase();
+    const obj = [...usCommandsZone, ...usCommands].find(o => o._id === id);
+    const labels = (obj?.common.states ?? {}) as Record<string, string>;
+    const text = normalize(val);
+    return US_CODES[id]?.find((code, key) => text === String(key) || text === code || text === normalize(labels[key]));
+}
+
+/** Ids of all states of a POA multi zone amplifier which can be written */
+export const US_STATE_IDS: ReadonlySet<string> = new Set([
+    ...usCommands.map(obj => obj._id),
+    ...[2, 4, 6, 8, 10, 12].flatMap(zone => usCommandsZone.map(obj => `zone${zone}.${obj._id}`)),
+]);

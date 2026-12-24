@@ -326,6 +326,21 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.ok(sent.includes('DIM BRI'));
                 assert.ok(sent.includes('PSBAS 48'));
             }).timeout(10_000);
+
+            it('confirms rejected and ignored commands with the actual value', async () => {
+                await harness.states.setStateAsync('denon.0.main.input', 'XYZ');
+                // The simulated receiver does not react to this command, but answers the query which follows after 6 s,
+                // or 15 s after the main zone was switched on (see above)
+                await harness.states.setStateAsync('denon.0.main.audio.inputMode', 'HDMI');
+                await wait(1_500);
+                const input = await harness.states.getStateAsync('denon.0.main.input');
+                assert.equal(input.val, 'TV');
+                assert.equal(input.ack, true);
+                await wait(9_000);
+                const mode = await harness.states.getStateAsync('denon.0.main.audio.inputMode');
+                assert.equal(mode.val, 'NO');
+                assert.equal(mode.ack, true);
+            }).timeout(20_000);
         });
     },
 });

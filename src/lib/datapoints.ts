@@ -878,7 +878,9 @@ export function formatCommand(
         }
         case 'int': {
             const n = Math.round(Number(val) / (dp.factor ?? 1));
-            if (!Number.isFinite(n) || n < 0) {
+            // Only values which do not fit the format are rejected. min/max are not checked here: some models accept
+            // more than the documented range, and what a receiver ignores is corrected by reading the value back.
+            if (!Number.isFinite(n) || n < 0 || (dp.digits && n.toString().length > dp.digits)) {
                 return { error: `${dp.id} needs a number in the allowed range` };
             }
             return { commands: [`${dp.prefix}${dp.digits ? n.toString().padStart(dp.digits, '0') : n.toString()}`] };
@@ -1092,6 +1094,30 @@ export const SETTING_QUERIES: readonly string[] = [
 
 /** Queries of names and lists stored in the AVR (input names, used inputs, quick select names) */
 export const NAME_QUERIES: readonly string[] = ['SSFUN ?', 'SSSOD ?', 'SSQSNZMA ?'];
+
+/** Queries by the beginning of the lines they are answered with, longest first */
+const QUERY_BY_PREFIX: readonly [prefix: string, query: string][] = [...CORE_QUERIES, ...SETTING_QUERIES]
+    .filter(query => query.endsWith('?'))
+    .map((query): [string, string] => [query.replace(/\s*\?$/, ''), query])
+    .sort((a, b) => b[0].length - a[0].length);
+
+/**
+ * Returns the queries which make the AVR report the current value of a datapoint
+ *
+ * @param dp datapoint
+ * @param quickFlavor detected quick select flavor, undefined = ask for both
+ * @returns empty if the AVR never reports the value (network presets are commands only)
+ */
+export function readBackQueries(dp: Datapoint, quickFlavor?: 'QUICK' | 'SMART'): string[] {
+    const query = QUERY_BY_PREFIX.find(([prefix]) => dp.prefix.startsWith(prefix))?.[1];
+    if (!query || dp.kind === 'button') {
+        return [];
+    }
+    if (dp.kind === 'quick') {
+        return (quickFlavor ? [quickFlavor] : ['QUICK', 'SMART']).map(f => query.replace(/QUICK|SMART/, f));
+    }
+    return [query];
+}
 
 /**
  * Lines which are known but have no state.

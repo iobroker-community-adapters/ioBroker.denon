@@ -7,6 +7,7 @@ import {
     formatCommand,
     formatFrequency,
     matchLine,
+    readBackQueries,
 } from './datapoints';
 
 /**
@@ -210,10 +211,57 @@ describe('datapoints', () => {
             assert.equal(typeof cmd('info.soundModeGroup', 'MOV'), 'string');
         });
 
+        it('rejects numbers which do not fit the format, but leaves the limits to the receiver', () => {
+            assert.equal(typeof cmd('tuner.preset', 100), 'string');
+            assert.equal(typeof cmd('main.audio.audioDelay', 1000), 'string');
+            assert.equal(typeof cmd('netAudio.loadPreset', 'abc'), 'string');
+            assert.deepEqual(cmd('netAudio.loadPreset', 0), ['NSB00']);
+            assert.deepEqual(cmd('main.audio.audioDelay', 500), ['PSDELAY 500']);
+        });
+
         it('formats tuner frequencies', () => {
             assert.equal(formatFrequency(87.5), '008750');
             assert.equal(formatFrequency(522), '052200');
             assert.equal(formatFrequency(0), undefined);
+        });
+    });
+
+    describe('readBackQueries', () => {
+        const queries = (id: string, flavor?: 'QUICK' | 'SMART'): string[] =>
+            readBackQueries(DATAPOINTS_BY_ID.get(id)!, flavor);
+
+        it('finds the query of a datapoint', () => {
+            assert.deepEqual(queries('system.power'), ['PW?']);
+            assert.deepEqual(queries('main.power'), ['ZM?']);
+            assert.deepEqual(queries('main.volume'), ['MV?']);
+            assert.deepEqual(queries('main.volumeDb'), ['MV?']);
+            assert.deepEqual(queries('main.surroundMode'), ['MS?']);
+            assert.deepEqual(queries('zone2.volumeDb'), ['Z2?']);
+            assert.deepEqual(queries('zone2.mute'), ['Z2MU?']);
+            assert.deepEqual(queries('zone3.channelVolume.frontLeft'), ['Z3CV?']);
+            assert.deepEqual(queries('main.channelVolume.subwooferTwo'), ['CV?']);
+            assert.deepEqual(queries('main.audio.subwoofer2Level'), ['PSSWL ?']);
+            assert.deepEqual(queries('main.audio.imaxHighPass'), ['PSIMAXHPF ?']);
+            assert.deepEqual(queries('main.audio.autoLipSync'), ['OPALS ?']);
+            assert.deepEqual(queries('main.audio.multEq'), ['PSMULTEQ: ?']);
+            assert.deepEqual(queries('main.video.hdmiResolution'), ['VSSCH ?']);
+            assert.deepEqual(queries('tuner.frequency'), ['TFAN?']);
+        });
+
+        it('asks for the quick select flavor of the brand', () => {
+            assert.deepEqual(queries('main.quickSelect', 'SMART'), ['MSSMART ?']);
+            assert.deepEqual(queries('zone2.quickSelect', 'QUICK'), ['Z2QUICK ?']);
+            assert.deepEqual(queries('main.quickSelect'), ['MSQUICK ?', 'MSSMART ?']);
+        });
+
+        it('only lacks a query for the commands the receiver never confirms', () => {
+            const without = DATAPOINTS.filter(
+                dp => dp.common.write !== false && dp.kind !== 'button' && !readBackQueries(dp).length,
+            );
+            assert.deepEqual(
+                without.map(dp => dp.id),
+                ['netAudio.loadPreset', 'netAudio.savePreset'],
+            );
         });
     });
 
