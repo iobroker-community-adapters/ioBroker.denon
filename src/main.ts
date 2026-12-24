@@ -153,7 +153,9 @@ class Denon extends utils.Adapter {
         },
         sendQueries: queries => this.sendRequests(queries, 'high'),
         enqueue: fn => this.enqueue(fn),
-        isConnected: () => this.telnet?.connected ?? false,
+        // Some receivers only answer PW? in standby. Until the receiver type is known all other lines are dropped, so
+        // a missing report does not mean that a command was ignored.
+        isConnected: () => !!this.receiverType && !!this.telnet?.connected,
         onNotConfirmed: id => this.reportNotConfirmed(id),
         setTimeout: (cb, ms) => this.setTimeout(cb, ms),
         clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
@@ -1163,6 +1165,7 @@ class Denon extends utils.Adapter {
             return;
         }
         this.log.debug(`[UPDATE] Receiver type ${this.receiverType}, updating states`);
+        this.confirmation.resume();
         return void this.updateStates();
     }
 

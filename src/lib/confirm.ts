@@ -32,7 +32,7 @@ export interface CommandConfirmationHost {
     sendQueries: (queries: string[]) => Promise<void>;
     /** Runs a function in line with the processing of received lines */
     enqueue: (fn: () => Promise<void>) => Promise<void>;
-    /** True while connected to the receiver */
+    /** True while connected to the receiver and its answers are evaluated, call resume() when this becomes true */
     isConnected: () => boolean;
     /** Is called when the last known value was written back because the receiver did not answer */
     onNotConfirmed: (id: string) => void;
