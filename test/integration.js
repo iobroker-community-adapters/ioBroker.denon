@@ -1,6 +1,6 @@
 const path = require('node:path');
 const net = require('node:net');
-const { expect } = require('chai');
+const assert = require('node:assert/strict');
 const { tests } = require('@iobroker/testing');
 
 /**
@@ -145,61 +145,61 @@ tests.integration(path.join(__dirname, '..'), {
             }
 
             it('connects and detects the receiver', async () => {
-                expect(await val('info.connection')).to.equal(true);
-                expect(await val('info.name')).to.equal('Denon AVR-X2200W');
+                assert.equal(await val('info.connection'), true);
+                assert.equal(await val('info.name'), 'Denon AVR-X2200W');
             }).timeout(10_000);
 
             it('parses half dB master volume', async () => {
-                expect(await val('main.volume')).to.equal(45.5);
-                expect(await val('main.volumeDb')).to.equal(-34.5);
-                expect(await val('main.maxVolume')).to.equal(98);
+                assert.equal(await val('main.volume'), 45.5);
+                assert.equal(await val('main.volumeDb'), -34.5);
+                assert.equal(await val('main.maxVolume'), 98);
             }).timeout(10_000);
 
             it('accepts surround modes missing in the default list and adds them', async () => {
-                expect(await val('main.surroundMode')).to.equal('DOLBY HD+DS');
+                assert.equal(await val('main.surroundMode'), 'DOLBY HD+DS');
                 const obj = await harness.objects.getObjectAsync('denon.0.main.surroundMode');
-                expect(obj.common.states).to.have.property('DOLBY HD+DS', 'DOLBY HD+DS');
+                assert.equal(obj.common.states['DOLBY HD+DS'], 'DOLBY HD+DS');
             }).timeout(10_000);
 
             it('stores protocol codes for brightness and video processing mode', async () => {
-                expect(await val('display.brightness')).to.equal('OFF');
-                expect(await val('main.video.processingMode')).to.equal('AUTO');
+                assert.equal(await val('display.brightness'), 'OFF');
+                assert.equal(await val('main.video.processingMode'), 'AUTO');
             }).timeout(10_000);
 
             it('creates channel levels only for existing speakers', async () => {
-                expect(await val('main.channelVolume.frontLeft')).to.equal(0);
-                expect(await val('main.channelVolume.subwooferTwo')).to.equal(-4.5);
+                assert.equal(await val('main.channelVolume.frontLeft'), 0);
+                assert.equal(await val('main.channelVolume.subwooferTwo'), -4.5);
                 const missing = await harness.objects.getObjectAsync('denon.0.main.channelVolume.topFrontLeft');
-                expect(missing).to.not.be.ok;
+                assert.ok(!missing);
             }).timeout(10_000);
 
             it('writes clean display lines incl. the cursor line and creates the play buttons', async () => {
-                expect(await val('display.line0')).to.equal('Online Music');
-                expect(await val('display.line1')).to.equal('Favorites');
-                expect(await val('display.line2')).to.equal('Internet Radio');
-                expect(await val('display.line4')).to.equal('');
-                expect(await val('display.cursorLine')).to.equal(1);
+                assert.equal(await val('display.line0'), 'Online Music');
+                assert.equal(await val('display.line1'), 'Favorites');
+                assert.equal(await val('display.line2'), 'Internet Radio');
+                assert.equal(await val('display.line4'), '');
+                assert.equal(await val('display.cursorLine'), 1);
                 const play = await harness.objects.getObjectAsync('denon.0.remote.play');
-                expect(play.common.role).to.equal('button.play');
+                assert.equal(play.common.role, 'button.play');
             }).timeout(10_000);
 
             it('creates only existing zones and polls the detected quick select flavor', async () => {
                 const z2 = await harness.objects.getObjectAsync('denon.0.zone2.power');
                 const z3 = await harness.objects.getObjectAsync('denon.0.zone3.power');
-                expect(z2).to.be.ok;
-                expect(z3).to.not.be.ok;
+                assert.ok(z2);
+                assert.ok(!z3);
                 // after detection polls must not ask for zone 3 or for Marantz SMART select anymore
                 const before = avr.received.length;
                 await wait(5_000);
                 const polled = avr.received.slice(before);
-                expect(polled).to.include('MSQUICK ?');
-                expect(polled).to.not.include('MSSMART ?');
-                expect(polled).to.not.include('Z3SLP?');
+                assert.ok(polled.includes('MSQUICK ?'));
+                assert.ok(!polled.includes('MSSMART ?'));
+                assert.ok(!polled.includes('Z3SLP?'));
             }).timeout(15_000);
 
             it('uses input and quick select names of the AVR and lists only used inputs', async () => {
                 const obj = await harness.objects.getObjectAsync('denon.0.main.input');
-                expect(obj.common.states).to.deep.equal({
+                assert.deepEqual(obj.common.states, {
                     TV: 'TV Audio',
                     BD: 'Blu-ray',
                     'SAT/CBL': 'CBL/SAT',
@@ -208,50 +208,50 @@ tests.integration(path.join(__dirname, '..'), {
                     BT: 'Bluetooth',
                 });
                 const z2 = await harness.objects.getObjectAsync('denon.0.zone2.input');
-                expect(z2.common.states).to.have.property('SOURCE');
-                expect(z2.common.states).to.have.property('MPLAY', 'Shield');
+                assert.ok('SOURCE' in z2.common.states);
+                assert.equal(z2.common.states.MPLAY, 'Shield');
                 const quick = await harness.objects.getObjectAsync('denon.0.main.quickSelect');
-                expect(quick.common.states).to.deep.equal({ 1: 'Movie', 2: 'Music' });
+                assert.deepEqual(quick.common.states, { 1: 'Movie', 2: 'Music' });
             }).timeout(10_000);
 
             it('creates settings only after the AVR answered', async () => {
-                expect(await val('main.autoStandby')).to.equal('30M');
-                expect(await val('system.ecoMode')).to.equal('AUTO');
-                expect(await val('main.audio.dynamicCompression')).to.equal('OFF');
-                expect(await val('main.audio.audioRestorer')).to.equal('OFF');
-                expect(await val('main.audio.inputMode')).to.equal('NO');
-                expect(await val('main.audio.digitalInputMode')).to.equal('AUTO');
-                expect(await val('main.audio.neuralX')).to.equal(true);
-                expect(await val('main.audio.cinemaEq')).to.equal(false);
-                expect(await val('main.audio.loudness')).to.equal(true);
-                expect(await val('main.audio.subwoofer')).to.equal(true);
-                expect(await val('main.audio.audioDelay')).to.equal(0);
-                expect(await val('system.allZoneStereo')).to.equal(false);
-                expect(await val('zone2.autoStandby')).to.equal('2H');
-                expect(await val('zone2.hdmiAudio')).to.equal('THR');
-                expect(await val('main.video.hdmiAudioOutput')).to.equal('AMP');
-                expect(await val('tuner.band')).to.equal('FM');
-                expect(await val('tuner.preset')).to.equal(1);
+                assert.equal(await val('main.autoStandby'), '30M');
+                assert.equal(await val('system.ecoMode'), 'AUTO');
+                assert.equal(await val('main.audio.dynamicCompression'), 'OFF');
+                assert.equal(await val('main.audio.audioRestorer'), 'OFF');
+                assert.equal(await val('main.audio.inputMode'), 'NO');
+                assert.equal(await val('main.audio.digitalInputMode'), 'AUTO');
+                assert.equal(await val('main.audio.neuralX'), true);
+                assert.equal(await val('main.audio.cinemaEq'), false);
+                assert.equal(await val('main.audio.loudness'), true);
+                assert.equal(await val('main.audio.subwoofer'), true);
+                assert.equal(await val('main.audio.audioDelay'), 0);
+                assert.equal(await val('system.allZoneStereo'), false);
+                assert.equal(await val('zone2.autoStandby'), '2H');
+                assert.equal(await val('zone2.hdmiAudio'), 'THR');
+                assert.equal(await val('main.video.hdmiAudioOutput'), 'AMP');
+                assert.equal(await val('tuner.band'), 'FM');
+                assert.equal(await val('tuner.preset'), 1);
                 const geq = await harness.objects.getObjectAsync('denon.0.main.audio.graphicEq');
-                expect(geq, 'no answer, no state').to.not.be.ok;
+                assert.ok(!geq, 'no answer, no state');
             }).timeout(10_000);
 
             it('reads firmware, video settings and the sound mode group', async () => {
-                expect(await val('info.firmware')).to.equal('4700-0591-4030');
-                expect(await val('info.firmwareDts')).to.equal('3.90.50.00');
-                expect(await val('main.video.hdmiResolution')).to.equal('4K');
-                expect(await val('main.video.analogResolution')).to.equal('AUTO');
-                expect(await val('main.video.aspectRatio')).to.equal('FUL');
-                expect(await val('info.soundModeGroup')).to.equal('MUS');
+                assert.equal(await val('info.firmware'), '4700-0591-4030');
+                assert.equal(await val('info.firmwareDts'), '3.90.50.00');
+                assert.equal(await val('main.video.hdmiResolution'), '4K');
+                assert.equal(await val('main.video.analogResolution'), 'AUTO');
+                assert.equal(await val('main.video.aspectRatio'), 'FUL');
+                assert.equal(await val('info.soundModeGroup'), 'MUS');
             }).timeout(10_000);
 
             it('stores signal information as code and plain text', async () => {
-                expect(await val('info.audioSignalCode')).to.equal('02');
-                expect(await val('info.audioSignal')).to.equal('PCM');
-                expect(await val('info.audioSampleRate')).to.equal('48K');
-                expect(await val('info.videoResolutionCode')).to.equal('009');
-                expect(await val('info.videoInputResolution')).to.equal('no signal');
-                expect(await val('info.videoOutputResolution')).to.equal('2160p 24/25Hz');
+                assert.equal(await val('info.audioSignalCode'), '02');
+                assert.equal(await val('info.audioSignal'), 'PCM');
+                assert.equal(await val('info.audioSampleRate'), '48K');
+                assert.equal(await val('info.videoResolutionCode'), '009');
+                assert.equal(await val('info.videoInputResolution'), 'no signal');
+                assert.equal(await val('info.videoOutputResolution'), '2160p 24/25Hz');
             }).timeout(10_000);
 
             it('sends settings and sound mode group buttons', async () => {
@@ -264,16 +264,16 @@ tests.integration(path.join(__dirname, '..'), {
                 await harness.states.setStateAsync('denon.0.main.soundModeMovie', true);
                 await wait(1_500);
                 const sent = avr.received.slice(before);
-                expect(sent).to.include('ECOOFF');
-                expect(sent).to.include('STBY60M');
-                expect(sent).to.include('PSDRC AUTO');
-                expect(sent).to.include('VSSCH10P24');
-                expect(sent).to.include('PSNEURAL OFF');
-                expect(sent).to.include('MSMOVIE');
-                expect(await val('info.soundModeGroup')).to.equal('MOV');
-                expect(await val('main.surroundMode')).to.equal('DOLBY SURROUND');
+                assert.ok(sent.includes('ECOOFF'));
+                assert.ok(sent.includes('STBY60M'));
+                assert.ok(sent.includes('PSDRC AUTO'));
+                assert.ok(sent.includes('VSSCH10P24'));
+                assert.ok(sent.includes('PSNEURAL OFF'));
+                assert.ok(sent.includes('MSMOVIE'));
+                assert.equal(await val('info.soundModeGroup'), 'MOV');
+                assert.equal(await val('main.surroundMode'), 'DOLBY SURROUND');
                 const button = await harness.states.getStateAsync('denon.0.main.soundModeMovie');
-                expect(button.ack, 'button is acknowledged').to.equal(true);
+                assert.equal(button.ack, true, 'button is acknowledged');
             }).timeout(10_000);
 
             it('selects inputs by code or by name of the AVR', async () => {
@@ -283,22 +283,22 @@ tests.integration(path.join(__dirname, '..'), {
                 await harness.states.setStateAsync('denon.0.main.quickSelect', 2);
                 await wait(1_500);
                 const sent = avr.received.slice(before);
-                expect(sent).to.include('SIMPLAY');
-                expect(sent).to.include('SIBD');
-                expect(sent).to.include('MSQUICK2');
+                assert.ok(sent.includes('SIMPLAY'));
+                assert.ok(sent.includes('SIBD'));
+                assert.ok(sent.includes('MSQUICK2'));
             }).timeout(10_000);
 
             it('handles zone 2 input SOURCE and whole step zone volumes (live AVR-X2200W)', async () => {
-                expect(await val('zone2.input')).to.equal('SOURCE');
-                expect(await val('zone2.volume')).to.equal(40);
-                expect(await val('zone2.volumeDb')).to.equal(-40);
+                assert.equal(await val('zone2.input'), 'SOURCE');
+                assert.equal(await val('zone2.volume'), 40);
+                assert.equal(await val('zone2.volumeDb'), -40);
                 const before = avr.received.length;
                 await harness.states.setStateAsync('denon.0.zone2.volume', 35.5);
                 await wait(1_500);
                 const sent = avr.received.slice(before);
-                expect(sent).to.include('Z236');
-                expect(sent).to.not.include('Z2355');
-                expect(await val('zone2.volume')).to.equal(36);
+                assert.ok(sent.includes('Z236'));
+                assert.ok(!sent.includes('Z2355'));
+                assert.equal(await val('zone2.volume'), 36);
             }).timeout(10_000);
 
             it('reads the settings again when the main zone is switched on', async () => {
@@ -306,9 +306,9 @@ tests.integration(path.join(__dirname, '..'), {
                 await harness.states.setStateAsync('denon.0.main.power', true);
                 await wait(5_000);
                 const sent = avr.received.slice(before);
-                expect(sent).to.include('ZMON');
-                expect(sent).to.include('VSSCH ?');
-                expect(await val('main.power')).to.equal(true);
+                assert.ok(sent.includes('ZMON'));
+                assert.ok(sent.includes('VSSCH ?'));
+                assert.equal(await val('main.power'), true);
             }).timeout(15_000);
 
             it('sends user commands with protocol formatting', async () => {
@@ -320,11 +320,11 @@ tests.integration(path.join(__dirname, '..'), {
                 await harness.states.setStateAsync('denon.0.main.audio.bass', -2);
                 await wait(1_500);
                 const sent = avr.received.slice(before);
-                expect(sent).to.include('MV405');
-                expect(sent).to.include('SLP005');
-                expect(sent).to.include('VSVPMMOVI');
-                expect(sent).to.include('DIM BRI');
-                expect(sent).to.include('PSBAS 48');
+                assert.ok(sent.includes('MV405'));
+                assert.ok(sent.includes('SLP005'));
+                assert.ok(sent.includes('VSVPMMOVI'));
+                assert.ok(sent.includes('DIM BRI'));
+                assert.ok(sent.includes('PSBAS 48'));
             }).timeout(10_000);
         });
     },

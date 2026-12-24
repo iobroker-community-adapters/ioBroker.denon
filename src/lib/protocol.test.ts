@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import {
     cleanDisplayText,
     DISPLAY_ATTR_CURSOR,
@@ -19,184 +19,187 @@ import {
 describe('protocol', () => {
     describe('parseVolume / formatVolume', () => {
         it('parses whole and half dB steps (spec rule I)', () => {
-            expect(parseVolume('80')).to.equal(80);
-            expect(parseVolume('805')).to.equal(80.5);
-            expect(parseVolume('455')).to.equal(45.5);
-            expect(parseVolume('005')).to.equal(0.5);
-            expect(parseVolume('00')).to.equal(0);
-            expect(parseVolume('98')).to.equal(98);
+            assert.equal(parseVolume('80'), 80);
+            assert.equal(parseVolume('805'), 80.5);
+            assert.equal(parseVolume('455'), 45.5);
+            assert.equal(parseVolume('005'), 0.5);
+            assert.equal(parseVolume('00'), 0);
+            assert.equal(parseVolume('98'), 98);
         });
 
         it('rejects non numeric parameters', () => {
-            expect(parseVolume('MAX 98')).to.equal(undefined);
-            expect(parseVolume('')).to.equal(undefined);
-            expect(parseVolume('UP')).to.equal(undefined);
+            assert.equal(parseVolume('MAX 98'), undefined);
+            assert.equal(parseVolume(''), undefined);
+            assert.equal(parseVolume('UP'), undefined);
         });
 
         it('formats volumes with 0.5 rounding and leading zero', () => {
-            expect(formatVolume(45.5)).to.equal('455');
-            expect(formatVolume(45.4)).to.equal('455');
-            expect(formatVolume(45.2)).to.equal('45');
-            expect(formatVolume(5)).to.equal('05');
-            expect(formatVolume(0.5)).to.equal('005');
-            expect(formatVolume(0)).to.equal('00');
+            assert.equal(formatVolume(45.5), '455');
+            assert.equal(formatVolume(45.4), '455');
+            assert.equal(formatVolume(45.2), '45');
+            assert.equal(formatVolume(5), '05');
+            assert.equal(formatVolume(0.5), '005');
+            assert.equal(formatVolume(0), '00');
         });
 
         it('formats zone volumes in whole steps (Z2355 is ignored by the AVR-X2200W)', () => {
-            expect(formatZoneVolume(35.5)).to.equal('36');
-            expect(formatZoneVolume(35.4)).to.equal('35');
-            expect(formatZoneVolume(5)).to.equal('05');
-            expect(formatZoneVolume(120)).to.equal('98');
+            assert.equal(formatZoneVolume(35.5), '36');
+            assert.equal(formatZoneVolume(35.4), '35');
+            assert.equal(formatZoneVolume(5), '05');
+            assert.equal(formatZoneVolume(120), '98');
         });
 
         it('clamps out of range volumes', () => {
-            expect(formatVolume(-3)).to.equal('00');
-            expect(formatVolume(120)).to.equal('98');
-            expect(formatVolume(Number.NaN)).to.equal('00');
+            assert.equal(formatVolume(-3), '00');
+            assert.equal(formatVolume(120), '98');
+            assert.equal(formatVolume(Number.NaN), '00');
         });
 
         it('roundtrips every 0.5 step', () => {
             for (let v = 0; v <= 98; v += 0.5) {
-                expect(parseVolume(formatVolume(v))).to.equal(v);
+                assert.equal(parseVolume(formatVolume(v)), v);
             }
         });
     });
 
     describe('levels (50 = 0 dB)', () => {
         it('converts levels to dB', () => {
-            expect(levelToDb('50')).to.equal(0);
-            expect(levelToDb('38')).to.equal(-12);
-            expect(levelToDb('62')).to.equal(12);
-            expect(levelToDb('505')).to.equal(0.5);
-            expect(levelToDb('495')).to.equal(-0.5);
+            assert.equal(levelToDb('50'), 0);
+            assert.equal(levelToDb('38'), -12);
+            assert.equal(levelToDb('62'), 12);
+            assert.equal(levelToDb('505'), 0.5);
+            assert.equal(levelToDb('495'), -0.5);
         });
 
         it('converts dB to levels', () => {
-            expect(dbToLevel(0)).to.equal('50');
-            expect(dbToLevel(-12)).to.equal('38');
-            expect(dbToLevel(0.5)).to.equal('505');
-            expect(dbToLevel(-0.5)).to.equal('495');
+            assert.equal(dbToLevel(0), '50');
+            assert.equal(dbToLevel(-12), '38');
+            assert.equal(dbToLevel(0.5), '505');
+            assert.equal(dbToLevel(-0.5), '495');
         });
     });
 
     describe('parseChannelVolume', () => {
         it('parses channel levels incl. channels with digits', () => {
-            expect(parseChannelVolume('CVFL 50')).to.deep.equal({
+            assert.deepEqual(parseChannelVolume('CVFL 50'), {
                 type: 'level',
                 channelCode: 'FL',
                 stateSuffix: 'FrontLeft',
                 db: 0,
             });
-            expect(parseChannelVolume('CVSW2 455')).to.deep.include({
+            assert.partialDeepStrictEqual(parseChannelVolume('CVSW2 455'), {
                 channelCode: 'SW2',
                 stateSuffix: 'SubwooferTwo',
                 db: -4.5,
             });
-            expect(parseChannelVolume('CVC 50')).to.deep.include({ stateSuffix: 'Center' });
+            assert.partialDeepStrictEqual(parseChannelVolume('CVC 50'), { stateSuffix: 'Center' });
         });
 
         it('recognizes the list terminator CVEND (was logged as unknown channel before)', () => {
-            expect(parseChannelVolume('CVEND')).to.deep.equal({ type: 'end' });
+            assert.deepEqual(parseChannelVolume('CVEND'), { type: 'end' });
         });
 
         it('reports unknown channels without suffix', () => {
-            expect(parseChannelVolume('CVXYZ 50')).to.deep.include({ channelCode: 'XYZ', stateSuffix: undefined });
+            assert.partialDeepStrictEqual(parseChannelVolume('CVXYZ 50'), {
+                channelCode: 'XYZ',
+                stateSuffix: undefined,
+            });
         });
     });
 
     describe('display lines (live data AVR-X2200W)', () => {
         it('parses the title line without attribute byte', () => {
             const line = parseDisplayLine(`NSE0Online Music${' '.repeat(84)}`);
-            expect(line).to.deep.equal({ index: 0, text: 'Online Music', attributes: undefined });
+            assert.deepEqual(line, { index: 0, text: 'Online Music', attributes: undefined });
         });
 
         it('parses list lines with attribute byte', () => {
             const line = parseDisplayLine(`NSE2\u0002Internet Radio${' '.repeat(81)}`);
-            expect(line?.text).to.equal('Internet Radio');
-            expect(line?.attributes).to.equal(DISPLAY_ATTR_FOLDER);
+            assert.equal(line?.text, 'Internet Radio');
+            assert.equal(line?.attributes, DISPLAY_ATTR_FOLDER);
         });
 
         it('parses the cursor line whose attribute byte is LF (0x0A)', () => {
             const line = parseDisplayLine(`NSE1\nFavorites${' '.repeat(86)}`);
-            expect(line?.text).to.equal('Favorites');
-            expect(line?.attributes).to.equal(DISPLAY_ATTR_CURSOR | DISPLAY_ATTR_FOLDER);
+            assert.equal(line?.text, 'Favorites');
+            assert.equal(line?.attributes, DISPLAY_ATTR_CURSOR | DISPLAY_ATTR_FOLDER);
         });
 
         it('removes NUL padding and control characters', () => {
-            expect(parseDisplayLine(`NSE4\u0000${' '.repeat(95)}`)?.text).to.equal('');
-            expect(parseDisplayLine(`NSE1\u0004Keine Verbindung${' '.repeat(79)}`)?.text).to.equal('Keine Verbindung');
-            expect(parseDisplayLine(`NSE0\u0000${' '.repeat(95)}`)?.text).to.equal('');
+            assert.equal(parseDisplayLine(`NSE4\u0000${' '.repeat(95)}`)?.text, '');
+            assert.equal(parseDisplayLine(`NSE1\u0004Keine Verbindung${' '.repeat(79)}`)?.text, 'Keine Verbindung');
+            assert.equal(parseDisplayLine(`NSE0\u0000${' '.repeat(95)}`)?.text, '');
         });
 
         it('keeps the page indicator line', () => {
-            expect(parseDisplayLine('NSE8$  [    1/1    ]      ')?.text).to.equal('$  [    1/1    ]');
+            assert.equal(parseDisplayLine('NSE8$  [    1/1    ]      ')?.text, '$  [    1/1    ]');
         });
 
         it('ignores a bare NSE', () => {
-            expect(parseDisplayLine('NSE')).to.equal(undefined);
+            assert.equal(parseDisplayLine('NSE'), undefined);
         });
 
         it('cleanDisplayText cuts at the first NUL', () => {
-            expect(cleanDisplayText('Song\u0000garbage')).to.equal('Song');
+            assert.equal(cleanDisplayText('Song\u0000garbage'), 'Song');
         });
     });
 
     describe('paramOf / signal info', () => {
         it('splits prefix and parameter', () => {
-            expect(paramOf('STBY30M', 'STBY')).to.equal('30M');
-            expect(paramOf('PSDRC AUTO', 'PSDRC')).to.equal('AUTO');
-            expect(paramOf('ECOAUTO', 'ECO')).to.equal('AUTO');
-            expect(paramOf('DIM BRI', 'DIM')).to.equal('BRI');
-            expect(paramOf('VSVPMAUTO', 'VSVPM')).to.equal('AUTO');
-            expect(paramOf('MVMAX 98', 'ECO')).to.equal(undefined);
+            assert.equal(paramOf('STBY30M', 'STBY'), '30M');
+            assert.equal(paramOf('PSDRC AUTO', 'PSDRC'), 'AUTO');
+            assert.equal(paramOf('ECOAUTO', 'ECO'), 'AUTO');
+            assert.equal(paramOf('DIM BRI', 'DIM'), 'BRI');
+            assert.equal(paramOf('VSVPMAUTO', 'VSVPM'), 'AUTO');
+            assert.equal(paramOf('MVMAX 98', 'ECO'), undefined);
         });
 
         it('parses SSINF responses', () => {
-            expect(parseSignalInfo('SSINFAISFSV 48K')).to.deep.equal({ key: 'AISFSV', value: '48K' });
-            expect(parseSignalInfo('SSINFAISSIG 09')).to.deep.equal({ key: 'AISSIG', value: '09' });
-            expect(parseSignalInfo('SSINFSIGRES 099')).to.deep.equal({ key: 'SIGRES', value: '099' });
-            expect(parseSignalInfo('SSINFAISFSV NON')).to.deep.equal({ key: 'AISFSV', value: 'NON' });
+            assert.deepEqual(parseSignalInfo('SSINFAISFSV 48K'), { key: 'AISFSV', value: '48K' });
+            assert.deepEqual(parseSignalInfo('SSINFAISSIG 09'), { key: 'AISSIG', value: '09' });
+            assert.deepEqual(parseSignalInfo('SSINFSIGRES 099'), { key: 'SIGRES', value: '099' });
+            assert.deepEqual(parseSignalInfo('SSINFAISFSV NON'), { key: 'AISFSV', value: 'NON' });
         });
     });
 
     describe('formatSleepTimer', () => {
         it('formats minutes with 3 digits', () => {
-            expect(formatSleepTimer(0)).to.equal('OFF');
-            expect(formatSleepTimer(5)).to.equal('005');
-            expect(formatSleepTimer(30)).to.equal('030');
-            expect(formatSleepTimer(120)).to.equal('120');
-            expect(formatSleepTimer(121)).to.equal(undefined);
+            assert.equal(formatSleepTimer(0), 'OFF');
+            assert.equal(formatSleepTimer(5), '005');
+            assert.equal(formatSleepTimer(30), '030');
+            assert.equal(formatSleepTimer(120), '120');
+            assert.equal(formatSleepTimer(121), undefined);
         });
     });
 });
 
 describe('parseVideoResolution', () => {
     it('decodes the 3 digit code of the AVR-X2200W (verified live 2026-10-28)', () => {
-        expect(parseVideoResolution('077')).to.deep.equal({ input: '1080p', output: '1080p' });
-        expect(parseVideoResolution('088')).to.deep.equal({ input: '1080p 24Hz', output: '1080p 24Hz' });
-        expect(parseVideoResolution('099')).to.deep.equal({ input: '2160p 24/25Hz', output: '2160p 24/25Hz' });
-        expect(parseVideoResolution('009')).to.deep.equal({ input: 'no signal', output: '2160p 24/25Hz' });
-        expect(parseVideoResolution('000')).to.deep.equal({ input: 'no signal', output: 'no signal' });
-        expect(parseVideoResolution('066')).to.deep.equal({ input: '720p', output: '720p' });
-        expect(parseVideoResolution('022')).to.deep.equal({ input: '480p/576p', output: '480p/576p' });
+        assert.deepEqual(parseVideoResolution('077'), { input: '1080p', output: '1080p' });
+        assert.deepEqual(parseVideoResolution('088'), { input: '1080p 24Hz', output: '1080p 24Hz' });
+        assert.deepEqual(parseVideoResolution('099'), { input: '2160p 24/25Hz', output: '2160p 24/25Hz' });
+        assert.deepEqual(parseVideoResolution('009'), { input: 'no signal', output: '2160p 24/25Hz' });
+        assert.deepEqual(parseVideoResolution('000'), { input: 'no signal', output: 'no signal' });
+        assert.deepEqual(parseVideoResolution('066'), { input: '720p', output: '720p' });
+        assert.deepEqual(parseVideoResolution('022'), { input: '480p/576p', output: '480p/576p' });
     });
 
     it('decodes A as 2160p 50/60 Hz (NVIDIA Shield at 4K 59.94 Hz)', () => {
-        expect(parseVideoResolution('0AA')).to.deep.equal({ input: '2160p 50/60Hz', output: '2160p 50/60Hz' });
+        assert.deepEqual(parseVideoResolution('0AA'), { input: '2160p 50/60Hz', output: '2160p 50/60Hz' });
     });
 
     it('reports digits which are not verified yet with the raw digit', () => {
-        expect(parseVideoResolution('033')).to.deep.equal({ input: 'unknown (3)', output: 'unknown (3)' });
+        assert.deepEqual(parseVideoResolution('033'), { input: 'unknown (3)', output: 'unknown (3)' });
     });
 
     it('decodes the I/O format of newer models', () => {
-        expect(parseVideoResolution('I1080p60')).to.deep.equal({ input: '1080p60' });
-        expect(parseVideoResolution('O2160p60')).to.deep.equal({ output: '2160p60' });
-        expect(parseVideoResolution('I---')).to.deep.equal({ input: 'no signal' });
+        assert.deepEqual(parseVideoResolution('I1080p60'), { input: '1080p60' });
+        assert.deepEqual(parseVideoResolution('O2160p60'), { output: '2160p60' });
+        assert.deepEqual(parseVideoResolution('I---'), { input: 'no signal' });
     });
 
     it('rejects other values', () => {
-        expect(parseVideoResolution('NON')).to.equal(undefined);
-        expect(parseVideoResolution('')).to.equal(undefined);
+        assert.equal(parseVideoResolution('NON'), undefined);
+        assert.equal(parseVideoResolution(''), undefined);
     });
 });
