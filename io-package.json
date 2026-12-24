@@ -237,7 +237,19 @@
       "_id": "info",
       "type": "channel",
       "common": {
-        "name": "Device and current signal"
+        "name": {
+          "en": "Device and current signal",
+          "de": "Gerät und aktuelles Signal",
+          "ru": "Устройство и текущий сигнал",
+          "pt": "Dispositivo e sinal atual",
+          "nl": "Apparaat en huidig signaal",
+          "fr": "Appareil et signal actuel",
+          "it": "Dispositivo e segnale attuale",
+          "es": "Dispositivo y señal actual",
+          "pl": "Urządzenie i bieżący sygnał",
+          "uk": "Пристрій і поточний сигнал",
+          "zh-cn": "设备和当前信号"
+        }
       },
       "native": {}
     },
@@ -246,7 +258,19 @@
       "type": "state",
       "common": {
         "role": "indicator.connected",
-        "name": "If connected to AVR",
+        "name": {
+          "en": "If connected to AVR",
+          "de": "Mit dem AV-Receiver verbunden",
+          "ru": "Подключено к AV-ресиверу",
+          "pt": "Ligado ao recetor AV",
+          "nl": "Verbonden met de AV-receiver",
+          "fr": "Connecté à l’ampli-tuner AV",
+          "it": "Connesso al ricevitore AV",
+          "es": "Conectado al receptor AV",
+          "pl": "Połączono z amplitunerem AV",
+          "uk": "Підключено до AV-ресивера",
+          "zh-cn": "已连接到 AV 接收机"
+        },
         "type": "boolean",
         "read": true,
         "write": false,
@@ -258,7 +282,19 @@
       "_id": "expert",
       "type": "channel",
       "common": {
-        "name": "Expert: raw protocol commands"
+        "name": {
+          "en": "Expert: raw protocol commands",
+          "de": "Experte: direkte Protokollbefehle",
+          "ru": "Эксперт: прямые команды протокола",
+          "pt": "Especialista: comandos diretos do protocolo",
+          "nl": "Expert: directe protocolopdrachten",
+          "fr": "Expert : commandes brutes du protocole",
+          "it": "Esperto: comandi diretti del protocollo",
+          "es": "Experto: comandos directos del protocolo",
+          "pl": "Ekspert: bezpośrednie polecenia protokołu",
+          "uk": "Експерт: прямі команди протоколу",
+          "zh-cn": "专家：原始协议命令"
+        }
       },
       "native": {}
     },
@@ -266,7 +302,19 @@
       "_id": "expert.command",
       "type": "state",
       "common": {
-        "name": "Send raw command",
+        "name": {
+          "en": "Send raw command",
+          "de": "Direkten Befehl senden",
+          "ru": "Отправить команду напрямую",
+          "pt": "Enviar comando direto",
+          "nl": "Directe opdracht versturen",
+          "fr": "Envoyer une commande brute",
+          "it": "Invia comando diretto",
+          "es": "Enviar comando directo",
+          "pl": "Wyślij polecenie bezpośrednie",
+          "uk": "Надіслати команду напряму",
+          "zh-cn": "发送原始命令"
+        },
         "role": "text",
         "type": "string",
         "write": true,
@@ -278,7 +326,19 @@
       "_id": "expert.readingPattern",
       "type": "state",
       "common": {
-        "name": "Pattern (RegExp) for answers to show",
+        "name": {
+          "en": "Pattern (RegExp) for answers to show",
+          "de": "Muster (RegExp) für anzuzeigende Antworten",
+          "ru": "Шаблон (RegExp) для отображаемых ответов",
+          "pt": "Padrão (RegExp) das respostas a mostrar",
+          "nl": "Patroon (RegExp) voor te tonen antwoorden",
+          "fr": "Motif (RegExp) des réponses à afficher",
+          "it": "Modello (RegExp) delle risposte da mostrare",
+          "es": "Patrón (RegExp) de las respuestas a mostrar",
+          "pl": "Wzorzec (RegExp) wyświetlanych odpowiedzi",
+          "uk": "Шаблон (RegExp) для відображуваних відповідей",
+          "zh-cn": "要显示的应答的匹配模式（RegExp）"
+        },
         "role": "text",
         "type": "string",
         "write": true,
@@ -290,7 +350,19 @@
       "_id": "expert.readingResult",
       "type": "state",
       "common": {
-        "name": "Last answer matching the pattern",
+        "name": {
+          "en": "Last answer matching the pattern",
+          "de": "Letzte zum Muster passende Antwort",
+          "ru": "Последний ответ, соответствующий шаблону",
+          "pt": "Última resposta correspondente ao padrão",
+          "nl": "Laatste antwoord dat bij het patroon past",
+          "fr": "Dernière réponse correspondant au motif",
+          "it": "Ultima risposta corrispondente al modello",
+          "es": "Última respuesta que coincide con el patrón",
+          "pl": "Ostatnia odpowiedź pasująca do wzorca",
+          "uk": "Остання відповідь, що відповідає шаблону",
+          "zh-cn": "最近一条匹配的应答"
+        },
         "role": "text",
         "type": "string",
         "write": false,

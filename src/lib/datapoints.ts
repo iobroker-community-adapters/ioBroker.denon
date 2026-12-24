@@ -28,7 +28,7 @@ export type DatapointKind =
 
 /** Common attributes of the state object, type and defaults are derived from the kind */
 export interface DatapointCommon {
-    /** Object name (English) */
+    /** Object name (English), translated in names.ts */
     name: string;
     /** Role from the official role list, derived from the kind if missing */
     role?: string;

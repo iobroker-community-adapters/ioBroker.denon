@@ -32,6 +32,7 @@ import {
     SIGNAL_INFO_STATES,
     VIDEO_RESOLUTION_STATES,
 } from './lib/info';
+import { tr } from './lib/names';
 import * as helper from './lib/utils';
 import * as states from './lib/states';
 import { ssdpScan } from './lib/upnp';
@@ -469,11 +470,19 @@ class Denon extends utils.Adapter {
             const channel = parts.slice(0, i).join('.');
             const name = CHANNELS[channel];
             if (name && !this.ensuredObjects.has(channel)) {
-                await this.extendObject(channel, { type: 'channel', common: { name }, native: {} });
+                await this.extendObject(
+                    channel,
+                    { type: 'channel', common: { name: tr(name) }, native: {} },
+                    { preserve: { common: ['name'] } },
+                );
                 this.ensuredObjects.add(channel);
             }
         }
-        await this.extendObject(id, obj, { preserve: { common: ['name'] } });
+        // Names are only written when the object is created, existing ones stay as they are
+        const name = typeof obj.common?.name === 'string' ? tr(obj.common.name) : obj.common?.name;
+        await this.extendObject(id, { ...obj, common: { ...obj.common, name } } as ioBroker.SettableObject, {
+            preserve: { common: ['name'] },
+        });
         this.ensuredObjects.add(id);
     }
 
@@ -1170,11 +1179,11 @@ class Denon extends utils.Adapter {
             }
             for (let i = 1; i <= 6; i++) {
                 const zoneNumber = i * 2;
-                await this.extendObject(`zone${zoneNumber}`, {
-                    type: 'channel',
-                    common: { name: `Zone ${zoneNumber}` },
-                    native: {},
-                });
+                await this.extendObject(
+                    `zone${zoneNumber}`,
+                    { type: 'channel', common: { name: tr(`Zone ${zoneNumber}`) }, native: {} },
+                    { preserve: { common: ['name'] } },
+                );
                 for (const obj of states.usCommandsZone) {
                     await this.ensureObject(`zone${zoneNumber}.${obj._id}`, {
                         type: obj.type,
