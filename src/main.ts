@@ -142,6 +142,8 @@ class Denon extends utils.Adapter {
     private notConnectedWarned = false;
     /** States for which an unconfirmed command was already reported as warning */
     private readonly notConfirmedWarned = new Set<string>();
+    /** Functions which end the running device searches */
+    private readonly runningScans = new Set<() => void>();
     /** Confirms commands which the receiver does not confirm by itself */
     private readonly confirmation = new CommandConfirmation({
         getState: id => this.getStateAsync(id),
@@ -271,6 +273,9 @@ class Denon extends utils.Adapter {
                 this.clearTimeout(this.nameListTimer);
             }
             this.confirmation.stop();
+            for (const stopScan of this.runningScans) {
+                stopScan();
+            }
             this.log.info('[END] Stopping Denon AVR adapter...');
             this.telnet?.stop();
             void this.setState('info.connection', false, true);
@@ -305,6 +310,9 @@ class Denon extends utils.Adapter {
                 this.confirmation.remember(id.substring(this.namespace.length + 1), state.val);
             }
         }
+        if (this.unloading) {
+            return;
+        }
         this.subscribeStates('*');
 
         this.telnet = new DenonTelnetClient({
@@ -321,6 +329,11 @@ class Denon extends utils.Adapter {
         });
         if (this.config.useHttpInfo !== false) {
             await this.identifyDevice(host);
+        }
+        // The instance can be stopped while the HTTP requests are running. In compact mode the process goes on, and the
+        // receiver accepts only one connection.
+        if (this.unloading) {
+            return;
         }
         this.attachClientHandlers(this.telnet);
         this.telnet.start();
@@ -545,11 +558,15 @@ class Denon extends utils.Adapter {
      * @param obj the received message
      */
     private onMessage(obj: ioBroker.Message): void {
-        if (typeof obj !== 'object' || obj.command !== 'browse' || !obj.callback) {
+        if (!obj || typeof obj !== 'object' || !obj.callback) {
+            return;
+        }
+        if (obj.command !== 'browse') {
+            this.sendTo(obj.from, obj.command, { error: `Unknown command "${obj.command}"` }, obj.callback);
             return;
         }
         this.log.info('[DISCOVERY] Searching for Denon/Marantz AVRs via SSDP');
-        ssdpScan(
+        const stopScan = ssdpScan(
             'M-SEARCH * HTTP/1.1\r\n' +
                 'HOST: 239.255.255.250:1900\r\n' +
                 'ST: ssdp:all\r\n' +
@@ -559,6 +576,7 @@ class Denon extends utils.Adapter {
             true,
             4_000,
             (err, result) => {
+                this.runningScans.delete(stopScan);
                 const devices = (result ?? [])
                     .filter(dev => /^(denon|marantz)$/i.test(dev.manufacturer ?? ''))
                     .map(dev => `${dev.ip} (${dev.name})`);
@@ -572,7 +590,9 @@ class Denon extends utils.Adapter {
                 setTimeout: (cb, ms) => this.setTimeout(cb, ms),
                 clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
             },
+            msg => this.log.debug(`[DISCOVERY] ${msg}`),
         );
+        this.runningScans.add(stopScan);
     }
 
     /**
