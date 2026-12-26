@@ -78,6 +78,15 @@ export class CommandConfirmation {
     }
 
     /**
+     * Returns the last value reported by the receiver, undefined if there is none yet
+     *
+     * @param id state id
+     */
+    public lastReported(id: string): ioBroker.StateValue | undefined {
+        return this.reported.get(id);
+    }
+
+    /**
      * Has to be called for every new command, so that the check of an older one does not interfere
      *
      * @param id state id

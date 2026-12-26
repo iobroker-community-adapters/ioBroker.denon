@@ -47,6 +47,7 @@ Normalerweise muss nur die IP-Adresse eingetragen werden.
 | Einstellung | Bedeutung |
 |---|---|
 | IP-Adresse des Receivers | z. B. `192.168.1.50` (IPv6 und Hostname gehen auch). Solange die Instanz läuft, werden gefundene Receiver unter dem Feld angezeigt. Die Suche findet nur Geräte im selben Netz wie ioBroker, sonst die Adresse von Hand eintragen. |
+| Beim Wählen eines Eingangs einschalten | Standardmäßig aus. Wählst du einen Eingang, während der Receiver oder die Zone aus ist, wird zuerst eingeschaltet. Ohne diese Option ignorieren Receiver die Auswahl meistens. Achtung: Auch Skripte und Szenen, die nur den Eingang setzen, schalten den Receiver dann ein. |
 | Aktualisierungsintervall (ms) | Wie oft Werte gelesen werden, die der Receiver nicht selbst meldet (z. B. Sleep-Timer). Standard 7000 = alle 7 Sekunden |
 | Pause zwischen Befehlen (ms) | Nur erhöhen, wenn der Receiver Befehle verpasst. Standard 100, mindestens 50 |
 | Port | Immer 23. Nur für einen Seriell-Netzwerk-Wandler ändern |
@@ -72,6 +73,9 @@ Tipp: Im Router dem Receiver eine feste IP-Adresse geben, damit sich die Adresse
 
 **Der Receiver lässt sich nicht einschalten**
 * „Netzwerk-Strg.“ steht wahrscheinlich auf „Aus im Standby“. Auf „Immer ein“ stellen.
+
+**Bei ausgeschaltetem Receiver passiert beim Wählen eines Eingangs nichts**
+* Die meisten Receiver ignorieren das im Standby. In den Einstellungen „Beim Wählen eines Eingangs einschalten“ aktivieren, dann schaltet der Adapter den Receiver zuerst ein.
 
 **Ein Datenpunkt fehlt**
 * Der Adapter legt nur Datenpunkte an, auf die der Receiver antwortet. Fehlt einer, kann dein Modell diese Funktion nicht (z. B. Bass/Höhen in Zone 2 beim AVR-X2200W).

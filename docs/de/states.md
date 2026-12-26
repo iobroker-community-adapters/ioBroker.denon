@@ -53,7 +53,7 @@ Der Video-Code besteht aus `0`, der Ziffer für den Eingang und der Ziffer für 
 | `volumeDb` | dieselbe Lautstärke in dB (-80 ... +18) |
 | `volumeUp`, `volumeDown` | Tasten: lauter / leiser |
 | `mute` | Stummschaltung |
-| `input` | Eingang. Die Liste zeigt die Namen aus dem Menü des Receivers und nur die dort benutzten Eingänge. Gespeichert wird der Code (z. B. `MPLAY`), der auch beim Umbenennen gleich bleibt. Zone 2/3 zusätzlich `SOURCE` = wie Hauptzone |
+| `input` | Eingang. Die Liste zeigt die Namen aus dem Menü des Receivers und nur die dort benutzten Eingänge. Gespeichert wird der Code (z. B. `MPLAY`), der auch beim Umbenennen gleich bleibt. Zone 2/3 zusätzlich `SOURCE` = wie Hauptzone. Bei ausgeschalteter Zone ignorieren die meisten Receiver die Auswahl, siehe Einstellung „Beim Wählen eines Eingangs einschalten“ |
 | `quickSelect` | Quick Select (Marantz: Smart Select) 1 ... 5, bei neueren Modellen 1 ... 6, mit den Namen aus dem Receiver. `0` = keiner aktiv |
 | `sleepTimer` | Ausschalt-Timer in Minuten, `0` = aus |
 | `autoStandby` | automatischer Standby (Hauptzone 15/30/60 min, Zone 2/3 2/4/8 h) |

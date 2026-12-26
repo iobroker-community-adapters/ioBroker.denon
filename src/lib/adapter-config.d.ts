@@ -14,6 +14,8 @@ declare global {
             requestInterval: number;
             /** Identify brand, model and zones via HTTP (Deviceinfo.xml) at startup */
             useHttpInfo: boolean;
+            /** Switch on a zone which is off when an input is selected */
+            powerOnWithInput: boolean;
         }
     }
 }

@@ -71,8 +71,10 @@ const RESPONSES = {
 /**
  * Starts a fake AVR on a random local port.
  * Responses are written in small chunks to verify that lines split across TCP packets are reassembled.
+ *
+ * @param {(cmd: string) => string[] | undefined} respond returns the lines the AVR answers a command with
  */
-function startFakeAvr() {
+function startFakeAvr(respond = cmd => RESPONSES[cmd]) {
     const received = [];
     const sockets = new Set();
     const server = net.createServer(socket => {
@@ -87,7 +89,7 @@ function startFakeAvr() {
                 const cmd = buf.substring(0, idx);
                 buf = buf.substring(idx + 1);
                 received.push(cmd);
-                const answer = RESPONSES[cmd];
+                const answer = respond(cmd);
                 if (answer) {
                     const payload = Buffer.from(answer.map(l => `${l}\r`).join(''), 'latin1');
                     for (let i = 0; i < payload.length; i += 7) {
@@ -100,6 +102,40 @@ function startFakeAvr() {
     return new Promise(resolve => {
         server.listen(0, '127.0.0.1', () => resolve({ server, sockets, port: server.address().port, received }));
     });
+}
+
+/**
+ * AVR in standby: ignores inputs until it is switched on, starts with the previous input and misses the first
+ * input command while starting
+ */
+function createStandbyAvr() {
+    let on = false;
+    let input = 'TV';
+    let starting = false;
+    return cmd => {
+        switch (cmd) {
+            case 'PW?':
+                return [on ? 'PWON' : 'PWSTANDBY'];
+            case 'ZM?':
+                return [on ? 'ZMON' : 'ZMOFF'];
+            case 'SI?':
+                return [`SI${input}`];
+            case 'ZMON':
+                starting = !on;
+                on = true;
+                return ['PWON', 'ZMON', `SI${input}`];
+            case 'SIBD':
+            case 'SIMPLAY':
+                if (!on || starting) {
+                    starting = false;
+                    return undefined;
+                }
+                input = cmd.substring(2);
+                return [cmd];
+            default:
+                return RESPONSES[cmd];
+        }
+    };
 }
 
 function wait(ms) {
@@ -286,6 +322,8 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.ok(sent.includes('SIMPLAY'));
                 assert.ok(sent.includes('SIBD'));
                 assert.ok(sent.includes('MSQUICK2'));
+                // The main zone is off, but switching on with an input is not enabled in the settings
+                assert.ok(!sent.includes('ZMON'));
             }).timeout(10_000);
 
             it('handles zone 2 input SOURCE and whole step zone volumes (live AVR-X2200W)', async () => {
@@ -341,6 +379,57 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.equal(mode.val, 'NO');
                 assert.equal(mode.ack, true);
             }).timeout(20_000);
+        });
+
+        suite('Switch on when an input is selected', getHarness => {
+            let harness;
+            let avr;
+
+            before(async function () {
+                this.timeout(60_000);
+                avr = await startFakeAvr(createStandbyAvr());
+                harness = getHarness();
+                await harness.changeAdapterConfig('denon', {
+                    native: {
+                        ip: '127.0.0.1',
+                        requestInterval: 50,
+                        telnetPort: avr.port,
+                        useHttpInfo: false,
+                        powerOnWithInput: true,
+                    },
+                });
+                await harness.startAdapterAndWait();
+                await wait(12_000);
+            });
+
+            after(async () => {
+                for (const socket of avr.sockets) {
+                    socket.destroy();
+                }
+                await new Promise(resolve => avr.server.close(() => resolve()));
+            });
+
+            it('switches the receiver on and repeats the input it missed while starting', async () => {
+                const power = await harness.states.getStateAsync('denon.0.main.power');
+                assert.equal(power.val, false);
+                const before = avr.received.length;
+                await harness.states.setStateAsync('denon.0.main.input', 'BD');
+                await wait(8_000);
+                const sent = avr.received.slice(before).filter(cmd => /^(ZMON|SIBD)$/.test(cmd));
+                assert.deepEqual(sent, ['ZMON', 'SIBD', 'SIBD']);
+                const input = await harness.states.getStateAsync('denon.0.main.input');
+                assert.equal(input.val, 'BD');
+                assert.equal(input.ack, true);
+            }).timeout(15_000);
+
+            it('only selects the input while the receiver is on', async () => {
+                const before = avr.received.length;
+                await harness.states.setStateAsync('denon.0.main.input', 'MPLAY');
+                await wait(1_500);
+                const sent = avr.received.slice(before);
+                assert.ok(sent.includes('SIMPLAY'));
+                assert.ok(!sent.includes('ZMON'));
+            }).timeout(10_000);
         });
     },
 });

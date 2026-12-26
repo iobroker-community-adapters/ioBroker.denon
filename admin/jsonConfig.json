@@ -51,6 +51,23 @@
             "lg": 12,
             "xl": 12
         },
+        "hdrControl": {
+            "type": "header",
+            "text": "Control",
+            "size": 3,
+            "newLine": true
+        },
+        "powerOnWithInput": {
+            "type": "checkbox",
+            "label": "Switch on when an input is selected",
+            "help": "If you select an input while the receiver or the zone is off, it is switched on first. Without this option receivers usually ignore the selection",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
         "hdrAdvanced": {
             "type": "header",
             "text": "Advanced settings",

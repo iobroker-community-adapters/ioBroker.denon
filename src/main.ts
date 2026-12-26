@@ -1,6 +1,7 @@
 import * as utils from '@iobroker/adapter-core';
 import { DenonTelnetClient, isPowerOnCommand, type CommandPriority } from './lib/telnet';
 import { CommandConfirmation } from './lib/confirm';
+import { InputPowerOn } from './lib/inputpoweron';
 import * as protocol from './lib/protocol';
 import { type DeviceInfo, fetchDeviceInfo } from './lib/deviceinfo';
 import {
@@ -160,6 +161,13 @@ class Denon extends utils.Adapter {
         setTimeout: (cb, ms) => this.setTimeout(cb, ms),
         clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
     });
+    /** Switches a zone on when an input is selected (only used if enabled in the settings) */
+    private readonly inputPowerOn = new InputPowerOn({
+        lastReported: id => this.confirmation.lastReported(id),
+        send: commands => this.sendRequests(commands, 'high'),
+        setTimeout: (cb, ms) => this.setTimeout(cb, ms),
+        clearTimeout: handle => this.clearTimeout(handle as ioBroker.Timeout),
+    });
 
     /**
      * @param options adapter options
@@ -276,6 +284,7 @@ class Denon extends utils.Adapter {
                 this.clearTimeout(this.nameListTimer);
             }
             this.confirmation.stop();
+            this.inputPowerOn.stop();
             for (const stopScan of this.runningScans) {
                 stopScan();
             }
@@ -775,7 +784,9 @@ class Denon extends utils.Adapter {
             }
             return;
         }
-        await this.sendRequests(res.commands, 'high');
+        const commands =
+            this.config.powerOnWithInput && !isUs ? this.inputPowerOn.prepare(id, res.commands) : res.commands;
+        await this.sendRequests(commands, 'high');
         if (isButton) {
             return;
         }
@@ -784,7 +795,7 @@ class Denon extends utils.Adapter {
             ? readBackQueries(dp, this.quickSelectPrefix)
             : res.commands.map(cmd => `${cmd.substring(0, 4)}?`);
         if (queries.length) {
-            const powerOn = res.commands.some(cmd => isPowerOnCommand(cmd) || cmd === 'PW00ON');
+            const powerOn = commands.some(cmd => isPowerOnCommand(cmd) || cmd === 'PW00ON');
             this.confirmation.watch(id, val, queries, powerOn);
         } else if (this.telnet.connected) {
             // The receiver never reports this value (network presets), so sending it is all that can be confirmed
