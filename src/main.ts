@@ -937,7 +937,8 @@ class Denon extends utils.Adapter {
                 // Settings can change in standby (e.g. via the app). Reading them again when the main zone
                 // is switched on keeps them current. The state can't be used to detect the transition because a user
                 // write sets it to true (ack=false) before the echo arrives.
-                await this.sendRequests(this.filterQueries(SETTING_QUERIES));
+                // Sending takes several seconds, waiting for it would hold up all following lines of the receiver.
+                void this.sendRequests(this.filterQueries(SETTING_QUERIES));
             }
             this.mainZoneOn = value === true;
         }

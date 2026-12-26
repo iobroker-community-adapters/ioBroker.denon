@@ -123,7 +123,8 @@ function createStandbyAvr() {
             case 'ZMON':
                 starting = !on;
                 on = true;
-                return ['PWON', 'ZMON', `SI${input}`];
+                // order of an AVR-X2200W: the zone first, then the whole device
+                return ['ZMON', 'PWON', `SI${input}`];
             case 'SIBD':
             case 'SIMPLAY':
                 if (!on || starting) {
@@ -392,7 +393,8 @@ tests.integration(path.join(__dirname, '..'), {
                 await harness.changeAdapterConfig('denon', {
                     native: {
                         ip: '127.0.0.1',
-                        requestInterval: 50,
+                        // default: reading the settings again takes several seconds and must not delay anything
+                        requestInterval: 100,
                         telnetPort: avr.port,
                         useHttpInfo: false,
                         powerOnWithInput: true,
@@ -414,7 +416,10 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.equal(power.val, false);
                 const before = avr.received.length;
                 await harness.states.setStateAsync('denon.0.main.input', 'BD');
-                await wait(8_000);
+                await wait(2_000);
+                const systemPower = await harness.states.getStateAsync('denon.0.system.power');
+                assert.equal(systemPower.val, true);
+                await wait(6_000);
                 const sent = avr.received.slice(before).filter(cmd => /^(ZMON|SIBD)$/.test(cmd));
                 assert.deepEqual(sent, ['ZMON', 'SIBD', 'SIBD']);
                 const input = await harness.states.getStateAsync('denon.0.main.input');
