@@ -329,6 +329,10 @@ Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ### 0.0.1
 * (foxriver76) initial release
+## 2.0.3 (2026-11-20)
+* (Schimi1983) README: hint to the HEOS adapter for playback and now playing on HEOS models
+* (Schimi1983) Marantz Cinema: new state `main.audio.autoLipSync`, `tuner.preset` shows `0` when no preset is selected (`TPANOFF`)
+
 ## 2.0.2 (2026-11-19)
 * (Schimi1983) new settings from the Marantz Cinema protocols: M-DAX, IMAX Enhanced, DAC filter, illumination; Bass Sync
 * (Schimi1983) README shortened: list of all states and upgrade table moved to the docs folder
