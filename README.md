@@ -132,7 +132,7 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 2.1.1 (2026-12-26)
 
 - (Schimi1983) values the receiver reports while it is switching on are shown immediately instead of up to 7 seconds later. With "Switch on when an input is selected" the input changes faster as well
 
@@ -153,9 +153,6 @@ This adapter would not have been possible without the great work of @foxriver76 
 
 ### 2.0.5 (2026-12-03)
 * (Schimi1983) configuration page: plain IP field, found receivers are shown below it; fixes the page freezing and not being saveable together with other changes
-
-### 2.0.4 (2026-11-24)
-* (Schimi1983) new states for the Bluetooth transmitter (headphones): `main.audio.bluetoothTransmitter`, `bluetoothOutput`, `bluetoothLevel`
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

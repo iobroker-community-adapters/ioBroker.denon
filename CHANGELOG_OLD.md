@@ -329,6 +329,9 @@ Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ### 0.0.1
 * (foxriver76) initial release
+## 2.0.4 (2026-11-24)
+* (Schimi1983) new states for the Bluetooth transmitter (headphones): `main.audio.bluetoothTransmitter`, `bluetoothOutput`, `bluetoothLevel`
+
 ## 2.0.3 (2026-11-20)
 * (Schimi1983) README: hint to the HEOS adapter for playback and now playing on HEOS models
 * (Schimi1983) Marantz Cinema: new state `main.audio.autoLipSync`, `tuner.preset` shows `0` when no preset is selected (`TPANOFF`)

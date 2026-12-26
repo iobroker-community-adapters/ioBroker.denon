@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "denon",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "news": {
+      "2.1.1": {
+        "en": "values the receiver reports while it is switching on are shown immediately instead of up to 7 seconds later. With \"Switch on when an input is selected\" the input changes faster as well",
+        "de": "Werte, die der Receiver beim Einschalten meldet, werden sofort angezeigt statt bis zu 7 Sekunden später. Mit „Beim Wählen eines Eingangs einschalten“ wechselt dadurch auch der Eingang schneller",
+        "ru": "значения, которые ресивер сообщает при включении, отображаются сразу, а не с задержкой до 7 секунд. С опцией «Включать при выборе входа» вход также переключается быстрее",
+        "pt": "os valores que o recetor comunica ao ligar são apresentados de imediato, em vez de até 7 segundos depois. Com «Ligar ao selecionar uma entrada», a entrada também muda mais depressa",
+        "nl": "waarden die de receiver tijdens het inschakelen meldt, worden direct getoond in plaats van tot 7 seconden later. Met \"Inschakelen bij het kiezen van een ingang\" wisselt ook de ingang sneller",
+        "fr": "les valeurs signalées par le récepteur pendant sa mise en marche sont affichées immédiatement au lieu de l'être jusqu'à 7 secondes plus tard. Avec « Allumer lors de la sélection d'une entrée », l'entrée change aussi plus vite",
+        "it": "i valori che il ricevitore comunica durante l'accensione vengono mostrati subito invece che fino a 7 secondi dopo. Con «Accendi quando si seleziona un ingresso» anche l'ingresso cambia più velocemente",
+        "es": "los valores que el receptor comunica al encenderse se muestran de inmediato en lugar de hasta 7 segundos después. Con «Encender al seleccionar una entrada» la entrada también cambia más rápido",
+        "pl": "wartości zgłaszane przez amplituner podczas włączania są wyświetlane od razu, a nie do 7 sekund później. Z opcją „Włącz przy wyborze wejścia” wejście również zmienia się szybciej",
+        "uk": "значення, які ресивер повідомляє під час увімкнення, відображаються одразу, а не із затримкою до 7 секунд. З опцією «Вмикати під час вибору входу» вхід також перемикається швидше",
+        "zh-cn": "接收机开机时报告的值会立即显示，而不再延迟最多 7 秒。启用“选择输入时开机”时，输入切换也更快"
+      },
       "2.1.0": {
         "en": "new option \"Switch on when an input is selected\": if the receiver or the zone is off, it is switched on first (off by default)",
         "de": "Neue Option „Beim Wählen eines Eingangs einschalten“: Ist der Receiver oder die Zone aus, wird zuerst eingeschaltet (standardmäßig aus)",
@@ -80,19 +93,6 @@
         "pl": "Marantz Cinema: nowe ustawienie Auto Lip Sync (main.audio.autoLipSync)\ntuner.preset pokazuje 0, gdy nie wybrano żadnej stacji z pamięci\nREADME: do odtwarzania, informacji o utworze i okładki w modelach HEOS użyj adaptera HEOS",
         "uk": "Marantz Cinema: нове налаштування Auto Lip Sync (main.audio.autoLipSync)\ntuner.preset показує 0, якщо пресет не вибрано\nREADME: для відтворення, інформації про трек і обкладинки на моделях з HEOS використовуйте адаптер HEOS",
         "zh-cn": "Marantz Cinema：新增设置 Auto Lip Sync (main.audio.autoLipSync)\n未选择预设电台时 tuner.preset 显示 0\nREADME：HEOS 型号的播放控制、当前曲目和封面请使用 HEOS 适配器"
-      },
-      "2.0.2": {
-        "en": "new settings (Marantz Cinema and newer Denon models): M-DAX, IMAX Enhanced, DAC filter, illumination, Bass Sync\nshorter README: list of all states and upgrade table now in the docs folder",
-        "de": "neue Einstellungen (Marantz Cinema und neuere Denon-Modelle): M-DAX, IMAX Enhanced, DAC-Filter, Beleuchtung, Bass Sync\nkürzere README: Liste aller Datenpunkte und Update-Tabelle jetzt im Ordner docs",
-        "ru": "новые настройки (Marantz Cinema и новые модели Denon): M-DAX, IMAX Enhanced, фильтр ЦАП, подсветка, Bass Sync\nREADME короче: список всех состояний и таблица обновления теперь в папке docs",
-        "pt": "novas definições (Marantz Cinema e modelos Denon mais recentes): M-DAX, IMAX Enhanced, filtro DAC, iluminação, Bass Sync\nREADME mais curto: lista de todos os estados e tabela de atualização agora na pasta docs",
-        "nl": "nieuwe instellingen (Marantz Cinema en nieuwere Denon-modellen): M-DAX, IMAX Enhanced, DAC-filter, verlichting, Bass Sync\nkortere README: lijst van alle states en upgradetabel nu in de map docs",
-        "fr": "nouveaux réglages (Marantz Cinema et modèles Denon récents) : M-DAX, IMAX Enhanced, filtre DAC, éclairage, Bass Sync\nREADME plus court : liste de tous les états et tableau de mise à jour désormais dans le dossier docs",
-        "it": "nuove impostazioni (Marantz Cinema e modelli Denon più recenti): M-DAX, IMAX Enhanced, filtro DAC, illuminazione, Bass Sync\nREADME più breve: elenco di tutti gli stati e tabella di aggiornamento ora nella cartella docs",
-        "es": "nuevos ajustes (Marantz Cinema y modelos Denon recientes): M-DAX, IMAX Enhanced, filtro DAC, iluminación, Bass Sync\nREADME más corto: la lista de todos los estados y la tabla de actualización están ahora en la carpeta docs",
-        "pl": "nowe ustawienia (Marantz Cinema i nowsze modele Denon): M-DAX, IMAX Enhanced, filtr DAC, podświetlenie, Bass Sync\nkrótszy README: lista wszystkich stanów i tabela aktualizacji są teraz w folderze docs",
-        "uk": "нові налаштування (Marantz Cinema та новіші моделі Denon): M-DAX, IMAX Enhanced, фільтр ЦАП, підсвічування, Bass Sync\nкоротший README: список усіх станів і таблиця оновлення тепер у папці docs",
-        "zh-cn": "新设置（Marantz Cinema 及较新的 Denon 型号）：M-DAX、IMAX Enhanced、DAC 滤波器、照明、Bass Sync\nREADME 更简短：所有状态列表和升级对照表现位于 docs 文件夹"
       }
     },
     "messages": [
