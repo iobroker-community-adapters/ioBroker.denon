@@ -229,7 +229,8 @@
     "telnetPort": 23,
     "pollInterval": 7000,
     "requestInterval": 100,
-    "useHttpInfo": true
+    "useHttpInfo": true,
+    "powerOnWithInput": false
   },
   "objects": [],
   "instanceObjects": [

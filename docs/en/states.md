@@ -53,7 +53,7 @@ The video code consists of `0`, the digit of the input and the digit of the outp
 | `volumeDb` | the same volume in dB (-80 ... +18) |
 | `volumeUp`, `volumeDown` | buttons: volume up / down |
 | `mute` | mute |
-| `input` | input. The list shows the names of the receiver menu and only the inputs used there. The stored value is the code (e.g. `MPLAY`), which stays the same when an input is renamed. Zone 2/3 additionally `SOURCE` = same as main zone |
+| `input` | input. The list shows the names of the receiver menu and only the inputs used there. The stored value is the code (e.g. `MPLAY`), which stays the same when an input is renamed. Zone 2/3 additionally `SOURCE` = same as main zone. Most receivers ignore the selection while the zone is off, see the setting "Switch on when an input is selected" |
 | `quickSelect` | quick select (Marantz: smart select) 1 ... 5, newer models 1 ... 6, with the names of the receiver. `0` = none active |
 | `sleepTimer` | sleep timer in minutes, `0` = off |
 | `autoStandby` | auto standby (main zone 15/30/60 min, zone 2/3 2/4/8 h) |

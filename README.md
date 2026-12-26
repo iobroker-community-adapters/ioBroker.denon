@@ -63,6 +63,7 @@ Usually only the IP address has to be entered.
 | Setting | Meaning |
 |---|---|
 | IP address of the receiver | e.g. `192.168.1.50` (IPv6 and hostnames work too). While the instance is running, receivers found in the network are shown below the field. The search only finds devices in the same network as ioBroker, otherwise enter the address manually. |
+| Switch on when an input is selected | Off by default. If you select an input while the receiver or the zone is off, it is switched on first. Without this option receivers usually ignore the selection. Keep in mind that scripts and scenes which only set the input then switch on the receiver too. |
 | Update interval (ms) | How often values the receiver does not report by itself are read (e.g. sleep timer). Default 7000 = every 7 seconds |
 | Pause between commands (ms) | Only increase it if the receiver misses commands. Default 100, minimum 50 |
 | Port | Always 23. Only change it for a serial-to-network converter |
@@ -88,6 +89,9 @@ Tip: give the receiver a fixed IP address in your router, so the address does no
 
 **The receiver cannot be switched on**
 * "Network Control" is probably set to "Off In Standby". Set it to "Always On".
+
+**Selecting an input does nothing while the receiver is off**
+* Most receivers ignore this in standby. Enable "Switch on when an input is selected" in the settings, then the adapter switches on the receiver first.
 
 **A state is missing**
 * The adapter only creates states the receiver answers to. If one is missing, your model does not have this function (e.g. bass/treble in zone 2 on the AVR-X2200W).
@@ -128,6 +132,10 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) new option "Switch on when an input is selected": if the receiver or the zone is off, it is switched on first (off by default)
+
 ### 2.0.7 (2026-12-24)
 
 - (Schimi1983) commands that could not be carried out (invalid value, receiver not reachable, setting not available at the moment) are confirmed with the actual value instead of staying unconfirmed
