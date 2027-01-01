@@ -131,6 +131,7 @@ This adapter would not have been possible without the great work of @foxriver76 
 
 ### **WORK IN PROGRESS**
 - (copilot) Adapter requires node.js >= 22.22.2 now
+- (Schimi1983) after a network outage the adapter connects again even if the receiver still holds the old connection. Before, the receiver could refuse every new connection for hours
 <!--
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
