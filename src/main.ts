@@ -224,7 +224,9 @@ class Denon extends utils.Adapter {
                     } else if (now - this.refusedSince >= REFUSED_WARN_AFTER_MS && this.refusedSince > 0) {
                         this.log.warn(
                             'Connection still refused. The AVR only accepts ONE telnet connection, make sure no other ' +
-                                'app (Home Assistant, Denon/Marantz app, other adapter) is connected to port 23',
+                                'app (Home Assistant, Denon/Marantz app, other adapter) is connected to port 23. ' +
+                                'After a network outage the AVR may still hold the old connection: ' +
+                                'if it stays refused, unplug the AVR for a few seconds',
                         );
                         // warn only once per refusal period
                         this.refusedSince = -1;

@@ -64,6 +64,9 @@ interface QueueItem {
     resolve: () => void;
 }
 
+/** Local end of a TCP connection */
+type LocalEnd = Pick<net.TcpSocketConnectOpts, 'localAddress' | 'localPort'>;
+
 /** Events emitted by {@link DenonTelnetClient} */
 export interface DenonTelnetClientEvents {
     /** TCP connection established */
@@ -72,7 +75,7 @@ export interface DenonTelnetClientEvents {
     disconnected: [reason: string];
     /** One complete protocol line was received */
     line: [line: string];
-    /** Connection attempt or connection failed. repeated = same error code as last time */
+    /** Connection attempt or connection failed. repeated = this error code was already reported since the last connection */
     connectError: [code: string, message: string, repeated: boolean];
 }
 
@@ -155,7 +158,14 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
     private watchdogTimer: unknown = null;
     private lastRxAt = 0;
     private keepaliveSentAt = 0;
-    private lastErrorCode: string | null = null;
+    /** Error codes since the last established connection */
+    private readonly errorCodes = new Set<string>();
+    /** Local address and port of the current or last established connection */
+    private localEnd: LocalEnd | undefined;
+    /** Local end of a connection that got lost without being closed, see {@link rememberLostConnection} */
+    private lostLocalEnd: LocalEnd | undefined;
+    /** Use any free local port for the next attempt, even if there is a lost connection */
+    private skipLostLocalEnd = false;
     private readonly opts: Required<Omit<TelnetClientOptions, 'timers' | 'log'>> &
         Pick<TelnetClientOptions, 'timers' | 'log'>;
 
@@ -304,6 +314,9 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
             return;
         }
         this.lineBuffer.reset();
+        // Every second attempt uses a free port, so an old port that cannot be used never blocks the connection for good
+        const reused = this.skipLostLocalEnd ? undefined : this.lostLocalEnd;
+        this.skipLostLocalEnd = !!reused;
         const socket = new net.Socket();
         this.socket = socket;
         socket.setNoDelay(true);
@@ -313,10 +326,12 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
             this.connectedFlag = true;
             this.lastRxAt = Date.now();
             this.keepaliveSentAt = 0;
-            if (this.lastErrorCode) {
+            this.localEnd = { localAddress: socket.localAddress, localPort: socket.localPort };
+            this.lostLocalEnd = undefined;
+            if (this.errorCodes.size) {
                 this.opts.log.info(`[TELNET] Connection restored to ${this.opts.host}:${this.opts.port}`);
             }
-            this.lastErrorCode = null;
+            this.errorCodes.clear();
             this.startWatchdog();
             this.emit('connected');
         });
@@ -333,8 +348,15 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
 
         socket.on('error', (err: NodeJS.ErrnoException) => {
             const code = err.code ?? 'UNKNOWN';
-            const repeated = code === this.lastErrorCode;
-            this.lastErrorCode = code;
+            if (this.connectedFlag) {
+                this.rememberLostConnection();
+            } else if (reused && (err.syscall === 'bind' || code === 'EADDRNOTAVAIL')) {
+                // not a problem of the AVR: another program uses the old local port at the moment
+                this.opts.log.debug(`[TELNET] Local port ${reused.localPort} is not available (${code})`);
+                return;
+            }
+            const repeated = this.errorCodes.has(code);
+            this.errorCodes.add(code);
             this.emit('connectError', code, err.message, repeated);
         });
 
@@ -354,7 +376,18 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
         });
 
         this.opts.log.debug(`[TELNET] Connecting to ${this.opts.host}:${this.opts.port}`);
-        socket.connect({ host: this.opts.host, port: this.opts.port });
+        socket.connect({ host: this.opts.host, port: this.opts.port, ...reused });
+    }
+
+    /**
+     * After a network outage the AVR does not know that the connection is gone. It keeps the dead connection, and as it
+     * only accepts one, it refuses every new one, for hours if it has nothing to send (seen on an AVR-X2200W).
+     * Connecting from the same local port again addresses exactly this dead connection: the AVR answers that it is still
+     * open, the operating system rejects that with a reset, and the AVR releases it (RFC 9293, 3.5.1 half-open connections).
+     */
+    private rememberLostConnection(): void {
+        this.lostLocalEnd = this.localEnd;
+        this.skipLostLocalEnd = false;
     }
 
     private scheduleReconnect(): void {
@@ -402,9 +435,11 @@ export class DenonTelnetClient extends EventEmitter<DenonTelnetClientEvents> {
                 void this.send(this.opts.keepaliveCommand, 'high');
             } else if (now - this.keepaliveSentAt >= graceMs) {
                 this.opts.log.debug(`[TELNET] No data for ${silentFor} ms, connection considered dead`);
-                this.lastErrorCode = 'ETIMEDOUT';
+                this.errorCodes.add('ETIMEDOUT');
+                this.rememberLostConnection();
                 this.emit('connectError', 'ETIMEDOUT', 'no response from AVR', false);
-                this.socket.destroy();
+                // A normal close would keep the local port in use until the AVR confirms it, a reset frees it at once
+                this.socket.resetAndDestroy();
             }
         }, checkEvery);
     }

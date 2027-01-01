@@ -16,11 +16,14 @@ class FakeAvr {
     public readonly received: { cmd: string; at: number }[] = [];
     public sockets: net.Socket[] = [];
     public connections = 0;
+    /** Local ports the clients connected from */
+    public readonly ports: (number | undefined)[] = [];
 
     public constructor() {
         this.server = net.createServer(socket => {
             this.connections++;
             this.sockets.push(socket);
+            this.ports.push(socket.remotePort);
             let buf = '';
             socket.on('data', d => {
                 buf += d.toString('latin1');
@@ -241,6 +244,56 @@ describe('telnet', () => {
             await waitFor(() => avr.received.some(r => r.cmd === 'PW?'), 2000);
             await waitFor(() => errors.includes('ETIMEDOUT'), 2000);
             assert.ok(avr.connections >= 1);
+        });
+
+        /** True if a connection came from the same local port as the one before */
+        const samePortAgain = (): boolean => avr.ports.some((port, i) => i > 0 && port === avr.ports[i - 1]);
+
+        it('uses the same local port again after a dead connection, so the AVR notices and releases it', async () => {
+            await connect({ keepaliveAfterMs: 60, deadAfterMs: 120 });
+            // any reconnect counts: another program can use the port by chance at the first one
+            await waitFor(samePortAgain, 6000);
+        });
+
+        it('uses the same local port again after a connection error', async () => {
+            await connect();
+            await waitFor(() => {
+                avr.sockets.at(-1)?.resetAndDestroy();
+                return samePortAgain();
+            }, 6000);
+        });
+
+        it('tries a free local port and the old one in turn while the old one is taken', async () => {
+            const debugLog: string[] = [];
+            const c = await connect({
+                keepaliveAfterMs: 60,
+                deadAfterMs: 120,
+                reconnectMinMs: 200,
+                log: { ...silentLog, debug: msg => debugLog.push(msg) },
+            });
+            const avrPort = (avr.server.address() as net.AddressInfo).port;
+            const errors: string[] = [];
+            c.on('connectError', code => errors.push(code));
+            await waitFor(() => errors.length === 1);
+            // the AVR refuses new connections, and another program takes the old local port
+            avr.server.close();
+            const other = net.createServer();
+            await new Promise<void>((resolve, reject) => {
+                // already in use by another program: just what this test needs
+                other.once('error', (e: NodeJS.ErrnoException) => (e.code === 'EADDRINUSE' ? resolve() : reject(e)));
+                other.listen(avr.ports[0], '127.0.0.1', resolve);
+            });
+            try {
+                const triedOldPort = (): number =>
+                    debugLog.filter(msg => msg.includes(`Local port ${avr.ports[0]} is not available`)).length;
+                await waitFor(() => triedOldPort() >= 2 && errors.length >= 3, 6000);
+                // a taken local port is no connection problem of the AVR, so it is not reported
+                assert.deepEqual([...new Set(errors)], ['ETIMEDOUT', 'ECONNREFUSED']);
+                avr.server.listen(avrPort, '127.0.0.1');
+                await waitFor(() => c.connected);
+            } finally {
+                other.close();
+            }
         });
 
         it('starts no timers after stop() while a command is being written', async () => {
